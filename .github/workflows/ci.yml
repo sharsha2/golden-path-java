@@ -248,9 +248,9 @@ jobs:
       # WHICH workflow on WHICH ref signed it, not merely that someone did.
       - name: Verify the signature we just made
         run: |
-          cosign verify "$IMAGE@$DIGEST" \
+          ./scripts/cosign-retry.sh verify "$IMAGE@$DIGEST" \
             --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
-            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" > /dev/null
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
           echo "Signed and verified: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
       # Re-generate the SBOM from the PUSHED digest, not from the local
       # golden-path:ci tag the image job scanned. The attestation must describe
@@ -267,11 +267,14 @@ jobs:
       # The inventory becomes something a client can verify, not a file we email.
       - name: Attest the SBOM (signed, attached to the digest)
         run: cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "$IMAGE@$DIGEST"
+      # Retried: a registry's referrers listing is eventually consistent, so a
+      # verify running a second after the write can see only the artifacts
+      # written earlier. This failed once that way on a correct artifact.
       - name: Verify the SBOM attestation
         run: |
-          cosign verify-attestation "$IMAGE@$DIGEST" --type cyclonedx \
+          ./scripts/cosign-retry.sh verify-attestation "$IMAGE@$DIGEST" --type cyclonedx \
             --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
-            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" > /dev/null
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
           echo "SBOM attested: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
       # Provenance: HOW this image was made, not what is inside it. GitHub's own
       # identity signs it, so it cannot be faked by editing a file afterwards.
