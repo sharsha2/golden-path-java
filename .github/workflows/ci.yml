@@ -222,6 +222,8 @@ jobs:
       contents: read
       packages: write            # store the signature next to the image in GHCR
       id-token: write            # keyless signing: proves this workflow's identity to Sigstore
+      attestations: write        # store the provenance attestation in GitHub
+      artifact-metadata: write   # actions/attest v4 needs this for the storage record
     env:
       IMAGE: ${{ needs.image.outputs.image }}
       DIGEST: ${{ needs.image.outputs.digest }}
@@ -271,3 +273,14 @@ jobs:
             --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com" > /dev/null
           echo "SBOM attested: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+      # Provenance: HOW this image was made, not what is inside it. GitHub's own
+      # identity signs it, so it cannot be faked by editing a file afterwards.
+      # With no predicate/sbom-path input, actions/attest emits SLSA build
+      # provenance by default. Normal workflow + GitHub-hosted runner is treated
+      # as SLSA Build L2; L3 needs a reusable build workflow (see gap table).
+      - name: Attest build provenance (SLSA)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ needs.image.outputs.image }}      # repo only, no tag
+          subject-digest: ${{ needs.image.outputs.digest }}
+          push-to-registry: true                              # also store it beside the image in GHCR

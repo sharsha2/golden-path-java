@@ -25,7 +25,7 @@
 		<developerConnection/>
 		<tag/>
 		<url/>
-	</scm>
+	</scm> 
 	<properties>
 		<java.version>21</java.version>
 	</properties>
