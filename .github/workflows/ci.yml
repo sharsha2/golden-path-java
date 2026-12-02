@@ -10,6 +10,15 @@ on:
 permissions:
   contents: read
 
+# Tool versions in ONE place. These are release tags, not git refs: the actions
+# themselves are SHA-pinned at every `uses:`, but the binaries they fetch are
+# release assets, so a tag is the only accepted form. Integrity is still
+# cryptographic — trivy's contrib/install.sh does hash_sha256_verify against the
+# release checksums file, and cosign-installer verifies its own release too.
+env:
+  TRIVY_VERSION: v0.77.0
+  TRIVY_IMAGE_DIGEST: sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36  # ghcr.io/aquasecurity/trivy:0.77.0, for reference/offline use
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -53,7 +62,7 @@ jobs:
           ignore-unfixed: true
           exit-code: '0'
           trivyignores: .trivyignore
-          version: v0.76.1
+          version: ${{ env.TRIVY_VERSION }}
       # Before the gate: a failing scan is when you most need to read the report.
       - name: Dependency report
         run: ./scripts/dep-report.sh trivy-fs.json >> "$GITHUB_STEP_SUMMARY"
@@ -152,7 +161,7 @@ jobs:
           ignore-unfixed: true
           exit-code: '0'
           trivyignores: .trivyignore
-          version: v0.76.1
+          version: ${{ env.TRIVY_VERSION }}
       # SBOM of the exact image that was just scanned, so the inventory and the
       # verdict always describe the same artifact.
       - name: Generate SBOM (CycloneDX)
@@ -161,7 +170,7 @@ jobs:
           image-ref: golden-path:ci
           format: cyclonedx
           output: sbom.cdx.json
-          version: v0.76.1
+          version: ${{ env.TRIVY_VERSION }}
       # Written BEFORE the gate on purpose: a failing build is exactly when you
       # need the report, so it must not be skipped by the failure.
       - name: Build report
@@ -246,12 +255,28 @@ jobs:
       # Verifying immediately is the point: an unverified signature is just a
       # blob. The two --certificate-* flags are the actual check — they assert
       # WHICH workflow on WHICH ref signed it, not merely that someone did.
+      # Retried, and inlined on purpose: this job has no checkout, so it cannot
+      # call a script from the repo. A registry's OCI referrers listing is
+      # eventually consistent, so a read a second after the write can miss it.
+      # Only the READ is retried — a bad signature still fails, loudly, below.
       - name: Verify the signature we just made
         run: |
-          ./scripts/cosign-retry.sh verify "$IMAGE@$DIGEST" \
-            --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
-            --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
-          echo "Signed and verified: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+          verify() {
+            cosign verify "$IMAGE@$DIGEST" \
+              --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+          }
+          for i in 1 2 3 4 5; do
+            if verify > /dev/null 2>&1; then
+              [ "$i" -gt 1 ] && echo "verified on attempt $i"
+              echo "Signed and verified: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "signature not visible yet (attempt $i/5), waiting $((i * 5))s"
+            sleep $((i * 5))
+          done
+          echo "::error::signature did not verify after 5 attempts; real error follows"
+          verify
       # Re-generate the SBOM from the PUSHED digest, not from the local
       # golden-path:ci tag the image job scanned. The attestation must describe
       # the artifact the client actually pulls, and only the digest proves that.
@@ -261,21 +286,33 @@ jobs:
           image-ref: ${{ needs.image.outputs.image }}@${{ needs.image.outputs.digest }}
           format: cyclonedx
           output: sbom.cdx.json
-          version: v0.76.1
+          version: ${{ env.TRIVY_VERSION }}
       # Signature  = "this digest came from my pipeline."
       # Attestation = that, PLUS a signed statement about it — here the SBOM.
       # The inventory becomes something a client can verify, not a file we email.
       - name: Attest the SBOM (signed, attached to the digest)
         run: cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "$IMAGE@$DIGEST"
-      # Retried: a registry's referrers listing is eventually consistent, so a
-      # verify running a second after the write can see only the artifacts
-      # written earlier. This failed once that way on a correct artifact.
+      # Same race as above. Verified by hand that cosign v3.1.4 with
+      # --type cyclonedx exits 0 against the image whose CI check failed, so the
+      # tool and the artifact were both fine — only the read was too early.
       - name: Verify the SBOM attestation
         run: |
-          ./scripts/cosign-retry.sh verify-attestation "$IMAGE@$DIGEST" --type cyclonedx \
-            --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
-            --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
-          echo "SBOM attested: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+          verify() {
+            cosign verify-attestation "$IMAGE@$DIGEST" --type cyclonedx \
+              --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+          }
+          for i in 1 2 3 4 5; do
+            if verify > /dev/null 2>&1; then
+              [ "$i" -gt 1 ] && echo "verified on attempt $i"
+              echo "SBOM attested: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "attestation not visible yet (attempt $i/5), waiting $((i * 5))s"
+            sleep $((i * 5))
+          done
+          echo "::error::SBOM attestation did not verify after 5 attempts; real error follows"
+          verify
       # Provenance: HOW this image was made, not what is inside it. GitHub's own
       # identity signs it, so it cannot be faked by editing a file afterwards.
       # With no predicate/sbom-path input, actions/attest emits SLSA build
