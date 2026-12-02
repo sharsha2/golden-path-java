@@ -1,0 +1,83 @@
+name: verify-image
+
+# Checks that an image really came from our pipeline.
+#
+# Two ways in: ci.yml calls it automatically, and you can run it by hand from
+# the Actions tab against any image. Same checks either way, so the gate a
+# release goes through is the one you debug with.
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: "Image by digest: ghcr.io/owner/name@sha256:..."
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "Image by digest: ghcr.io/owner/name@sha256:..."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read            # pull signatures/attestations from GHCR
+      attestations: read        # read GitHub attestations
+    env:
+      IMAGE: ${{ inputs.image }}
+      # Written here on purpose, not taken as an input. A gate that accepts the
+      # identity it is supposed to check is not a gate: anyone could pass their
+      # own identity and sail through.
+      TRUSTED_IDENTITY: https://github.com/sharsha2/golden-path-java/.github/workflows/ci.yml@refs/heads/main
+      TRUSTED_ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      # Only accept an exact digest. A tag can be pointed somewhere else after
+      # we check it, so verifying a tag tells you nothing about what gets run.
+      - name: Refuse anything that is not pinned by digest
+        run: |
+          case "$IMAGE" in
+            *@sha256:*) echo "OK: pinned by digest" ;;
+            *) echo "::error::Image must be referenced by digest (name@sha256:...), not by tag"; exit 1 ;;
+          esac
+      # Same version as ci.yml, deliberately. The thing doing the checking and
+      # the thing doing the signing should never disagree about how cosign works.
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.5'
+      - name: Log in to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      # Three checks, three different questions. All of them must pass.
+      - name: 1/3 Signature from our pipeline
+        run: |
+          cosign verify "$IMAGE" \
+            --certificate-identity "$TRUSTED_IDENTITY" \
+            --certificate-oidc-issuer "$TRUSTED_ISSUER" > /dev/null
+      - name: 2/3 SBOM attestation from our pipeline
+        run: |
+          cosign verify-attestation "$IMAGE" --type cyclonedx \
+            --certificate-identity "$TRUSTED_IDENTITY" \
+            --certificate-oidc-issuer "$TRUSTED_ISSUER" > /dev/null
+      # Note: this command prints nothing when it is not run in a terminal.
+      # The exit code is the result - do not look for output here.
+      - name: 3/3 SLSA provenance from our repo and workflow
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh attestation verify "oci://$IMAGE" \
+            --repo sharsha2/golden-path-java \
+            --signer-workflow sharsha2/golden-path-java/.github/workflows/ci.yml
+      - name: Summary
+        # Written as a block (the "|") because YAML does not allow ": " inside
+        # a plain one-line value.
+        run: |
+          echo "Verified (signature + SBOM + provenance): \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"

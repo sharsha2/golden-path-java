@@ -27,7 +27,7 @@ spec:
                 configMapKeyRef:
                   name: golden-path-config
                   key: APP_GREETING
-            - name: DB_PASSWORD               # fake value; shows how secrets are injected
+            - name: DB_PASSWORD               # not a real secret - shows the wiring only
               valueFrom:
                 secretKeyRef:
                   name: golden-path-secret
@@ -37,7 +37,10 @@ spec:
               cpu: 100m
               memory: 256Mi
             limits:
-              memory: 512Mi                   # memory limit yes, CPU limit no (see interview Q4)
+              memory: 512Mi                   # memory is capped, CPU deliberately is not:
+                                              # going over memory kills the container, so a cap
+                                              # protects the node. A CPU cap only throttles,
+                                              # which on the JVM looks like random slowness.
           startupProbe:                       # gives the JVM time to start
             httpGet: { path: /actuator/health/liveness, port: http }
             periodSeconds: 2

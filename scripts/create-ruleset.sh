@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Create the branch ruleset for main (Week 4, Part C3).
+# Sets up branch protection on main.
 #
-# Equivalent to: Settings -> Rules -> Rulesets -> New branch ruleset.
-# Doing it as code means it is reviewable and repeatable.
+# Same thing as Settings -> Rules -> Rulesets in the web UI, but as code, so it
+# is reviewable and repeatable.
 #
-# IMPORTANT: run this only AFTER one fully green pipeline run. A required status
-# check must have reported at least once, or GitHub will not recognise the name
-# and every PR will sit forever waiting for a check that never arrives.
+# Run this only after one fully green pipeline. A required check that has never
+# reported is not recognised by GitHub, and every pull request will then wait
+# forever for a check that never arrives.
 #
 # Usage: ./scripts/create-ruleset.sh [owner/repo]
 set -euo pipefail

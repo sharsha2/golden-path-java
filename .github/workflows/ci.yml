@@ -10,14 +10,12 @@ on:
 permissions:
   contents: read
 
-# Tool versions in ONE place. These are release tags, not git refs: the actions
-# themselves are SHA-pinned at every `uses:`, but the binaries they fetch are
-# release assets, so a tag is the only accepted form. Integrity is still
-# cryptographic — trivy's contrib/install.sh does hash_sha256_verify against the
-# release checksums file, and cosign-installer verifies its own release too.
+# Actions are pinned by commit SHA. These two are release tags instead, because
+# they name a downloadable binary rather than a commit. The installers verify the
+# download against the release checksums.
 env:
-  TRIVY_VERSION: v0.77.0
-  TRIVY_IMAGE_DIGEST: sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36  # ghcr.io/aquasecurity/trivy:0.77.0, for reference/offline use
+  TRIVY_VERSION: v0.76.2
+  TRIVY_IMAGE_DIGEST: sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36  # ghcr.io/aquasecurity/trivy:0.77.0 — kept for the digest-pinned container route
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -40,17 +38,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      # Trivy resolves parent POMs/BOMs to build the real dependency tree, and
-      # checks ~/.m2 before the network. Warming the local repo first keeps it
-      # off Maven Central, which rate-limits shared CI runners (HTTP 429).
+      # Download dependencies first. Trivy needs them to work out the full
+      # dependency tree, and it reads the local cache before the network.
+      # Without this it hammers Maven Central and gets rate-limited.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21', cache: maven }
       - run: ./mvnw -B -q dependency:go-offline
       - name: Trivy - scan pom.xml dependencies
-        # v0.36.0 published 2026-04-22, five weeks AFTER the 2026-03-19 trivy-action
-        # tag-hijack incident (CVE-2026-33634). Pinned by SHA so a tag force-push
-        # cannot change what runs here.
-        # exit-code 0: the report below runs first, then the gate reads this file.
+        # exit-code 0: this step only collects results. The gate below decides
+        # pass or fail, so the report can be written first.
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
@@ -63,7 +59,8 @@ jobs:
           exit-code: '0'
           trivyignores: .trivyignore
           version: ${{ env.TRIVY_VERSION }}
-      # Before the gate: a failing scan is when you most need to read the report.
+      # Report first, gate second. A failing build is when you most need to
+      # read the report, and steps after a failure never run.
       - name: Dependency report
         run: ./scripts/dep-report.sh trivy-fs.json >> "$GITHUB_STEP_SUMMARY"
       - name: Dependency gate
@@ -74,7 +71,7 @@ jobs:
             exit 1
           fi
           echo "Gate passed: no fixable HIGH/CRITICAL dependency findings."
-               # pin the Trivy binary too; update after checking releases
+
 
   secret-scan:
     runs-on: ubuntu-latest
@@ -102,8 +99,9 @@ jobs:
           zizmor .                       # audits this repo's workflows; fails on findings
 
   oidc-lab:
-    # Kept from Week 3. Deliberately NOT in image's needs: it is skipped on pull
-    # requests, and a skipped dependency would skip the image scan too.
+    # Proves our OIDC token identity is what a cloud provider would accept.
+    # Not listed in image's `needs`: it is skipped on pull requests, and a
+    # skipped dependency would skip the image scan with it.
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -115,15 +113,15 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: '3.12' }
-      # --require-hashes: pip installs exactly these bytes or fails. A compromised
-      # PyPI account or a swapped artifact cannot change what runs here.
+      # --require-hashes: pip installs exactly these bytes or fails outright.
+      # Pinning a version is not enough; a version can be republished.
       - run: pip install --require-hashes -r requirements/oidc.txt
       - name: Get an OIDC token and verify it like a cloud provider would
         env:
-          # The ONE repo + branch we trust.
-          # This repo's OIDC subjects carry immutable numeric IDs (owner@ownerID/repo@repoID),
-          # so the plain "repo:owner/name:ref:..." form would NOT match. The IDs survive a
-          # rename and cannot be reclaimed by someone re-registering a deleted name.
+          # The only identity we trust: this repo, on main.
+          # The numbers are GitHub's internal IDs for the owner and the repo.
+          # They are included because names can be renamed or re-registered by
+          # someone else later; these IDs cannot.
           ALLOWED_SUBJECT: "repo:sharsha2@36820319/golden-path-java@1426315790:ref:refs/heads/main"
         run: |
           OIDC_TOKEN=$(curl -sSf \
@@ -148,9 +146,8 @@ jobs:
         with: { persist-credentials: false }
       - name: Build image
         run: docker build -t golden-path:ci .
-      # Scan to JSON with exit-code 0 so this step never fails. The report and the
-      # gate below both read this one file, so the verdict can never disagree with
-      # what the report shows, and the image is only scanned once.
+      # Scan once, into a file. The report and the gate both read this file, so
+      # they can never disagree, and the image is not scanned twice.
       - name: Trivy - scan image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -162,8 +159,8 @@ jobs:
           exit-code: '0'
           trivyignores: .trivyignore
           version: ${{ env.TRIVY_VERSION }}
-      # SBOM of the exact image that was just scanned, so the inventory and the
-      # verdict always describe the same artifact.
+      # Inventory of the image we just scanned, so the list of contents and the
+      # scan result always describe the same thing.
       - name: Generate SBOM (CycloneDX)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -171,8 +168,7 @@ jobs:
           format: cyclonedx
           output: sbom.cdx.json
           version: ${{ env.TRIVY_VERSION }}
-      # Written BEFORE the gate on purpose: a failing build is exactly when you
-      # need the report, so it must not be skipped by the failure.
+      # Look for this under "Summary" on the run page, not in the logs.
       - name: Build report
         run: ./scripts/build-report.sh trivy.json sbom.cdx.json golden-path:ci >> "$GITHUB_STEP_SUMMARY"
       - name: Upload SBOM
@@ -183,8 +179,6 @@ jobs:
             sbom.cdx.json
             trivy.json
           retention-days: 30
-      # THE GATE. Reads the scan above rather than re-scanning, and fails the job
-      # if anything fixable was found. Everything after this is main-only.
       - name: Image gate
         run: |
           n=$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy.json)
@@ -193,7 +187,6 @@ jobs:
             exit 1
           fi
           echo "Gate passed: no fixable HIGH/CRITICAL findings."
-      # Everything below runs ONLY on main: PRs are scanned but never pushed
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         id: push
         name: Push to GHCR
@@ -207,21 +200,20 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           docker tag golden-path:ci "$IMAGE"
           docker push "$IMAGE"
-          # Ask the REGISTRY for the digest. Do not read RepoDigests[0]: that list
-          # holds an entry per local tag, and index 0 is not guaranteed to be the
-          # one just pushed. It resolved to "golden-path@sha256:..." here, which
-          # dropped the registry and sent cosign to Docker Hub.
+          # Ask the registry what digest it stored. Reading it from the local
+          # Docker metadata is unreliable: that lists one entry per local tag and
+          # the order is not guaranteed, so you can pick up the wrong one.
           DIGEST=$(docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}')
           echo "image=$REPO"    >> "$GITHUB_OUTPUT"
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
           echo "Pushed: \`$REPO@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
 
 
-  # Signing lives in its own job on purpose. The image job runs a Maven build
-  # with third-party plugins and base images; this job runs only cosign. Per the
-  # May 2026 TanStack attack, code sharing a job with an OIDC token can read that
-  # token while it is valid — so the signing identity exists only in a small job
-  # that does almost nothing. It never checks out the repo.
+  # Signing gets its own small job, and never checks out the repo.
+  #
+  # The image job runs a Maven build full of third-party code. Anything sharing
+  # a job with a signing token can read that token while the job runs, so the
+  # token lives here instead, where almost nothing happens.
   sign:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: image
@@ -237,28 +229,27 @@ jobs:
       IMAGE: ${{ needs.image.outputs.image }}
       DIGEST: ${{ needs.image.outputs.digest }}
     steps:
-      # v4.1.3 (not v4.1.4) and cosign v3.1.4 (not v3.1.6): both newer releases
-      # are under the 7-day cooldown this repo applies to dependencies. Same rule,
-      # applied by hand where Dependabot does not reach.
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      # Newest versions that have been public for at least 7 days.
+      # Brand-new releases are skipped on purpose: most package attacks are
+      # caught within days, so waiting a week avoids nearly all of them.
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
-          cosign-release: 'v3.1.4'
+          cosign-release: 'v3.1.5'
       - name: Log in to GHCR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
         run: echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-      # Sign the DIGEST, never the tag: a tag can be moved to point at other
-      # bytes, so a signature over a tag proves nothing about what you pull.
+      # Sign the digest, never the tag. A tag can be pointed at a different
+      # image later, so signing a tag proves nothing about what you pull.
       - name: Sign the image by digest (keyless)
         run: cosign sign --yes "$IMAGE@$DIGEST"
-      # Verifying immediately is the point: an unverified signature is just a
-      # blob. The two --certificate-* flags are the actual check — they assert
-      # WHICH workflow on WHICH ref signed it, not merely that someone did.
-      # Retried, and inlined on purpose: this job has no checkout, so it cannot
-      # call a script from the repo. A registry's OCI referrers listing is
-      # eventually consistent, so a read a second after the write can miss it.
-      # Only the READ is retried — a bad signature still fails, loudly, below.
+      # Without the two --certificate- flags this would only prove *someone*
+      # signed it. With them it proves which workflow, on which branch.
+      #
+      # The retry is because the registry takes a moment to list a just-written
+      # signature. If the signature is genuinely wrong, the loop ends and the
+      # real error is printed.
       - name: Verify the signature we just made
         run: |
           verify() {
@@ -277,9 +268,8 @@ jobs:
           done
           echo "::error::signature did not verify after 5 attempts; real error follows"
           verify
-      # Re-generate the SBOM from the PUSHED digest, not from the local
-      # golden-path:ci tag the image job scanned. The attestation must describe
-      # the artifact the client actually pulls, and only the digest proves that.
+      # Build the inventory from the published image, not the local copy.
+      # Whatever we attach has to describe the image a user actually pulls.
       - name: Generate SBOM from the pushed image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -287,14 +277,13 @@ jobs:
           format: cyclonedx
           output: sbom.cdx.json
           version: ${{ env.TRIVY_VERSION }}
-      # Signature  = "this digest came from my pipeline."
-      # Attestation = that, PLUS a signed statement about it — here the SBOM.
-      # The inventory becomes something a client can verify, not a file we email.
+      # A signature says "this image came from us".
+      # An attestation says that *and* carries a signed statement about it.
+      # Here the statement is the SBOM, so the contents list becomes something
+      # anyone can check instead of a file we email out.
       - name: Attest the SBOM (signed, attached to the digest)
         run: cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "$IMAGE@$DIGEST"
-      # Same race as above. Verified by hand that cosign v3.1.4 with
-      # --type cyclonedx exits 0 against the image whose CI check failed, so the
-      # tool and the artifact were both fine — only the read was too early.
+      # Same retry, same reason: the registry needs a moment to list it.
       - name: Verify the SBOM attestation
         run: |
           verify() {
@@ -313,14 +302,70 @@ jobs:
           done
           echo "::error::SBOM attestation did not verify after 5 attempts; real error follows"
           verify
-      # Provenance: HOW this image was made, not what is inside it. GitHub's own
-      # identity signs it, so it cannot be faked by editing a file afterwards.
-      # With no predicate/sbom-path input, actions/attest emits SLSA build
-      # provenance by default. Normal workflow + GitHub-hosted runner is treated
-      # as SLSA Build L2; L3 needs a reusable build workflow (see gap table).
+      # Provenance records how the image was built: repo, commit, workflow,
+      # trigger and runner. GitHub signs this one, not us, so we could not fake
+      # it even if we wanted to. This is SLSA Build Level 2; Level 3 needs a
+      # reusable build workflow, which is listed as a gap in the README.
       - name: Attest build provenance (SLSA)
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ needs.image.outputs.image }}      # repo only, no tag
           subject-digest: ${{ needs.image.outputs.digest }}
           push-to-registry: true                              # also store it beside the image in GHCR
+
+  # Runs the shared verify workflow.
+  verify-gate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [image, sign]
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
+    # "$/" means "this repository, this commit". On GitHub Enterprise Server
+    # that syntax does not exist yet, so use "./" there.
+    uses: $/.github/workflows/verify-image.yml
+    with:
+      image: ${{ needs.image.outputs.image }}@${{ needs.image.outputs.digest }}
+
+  # Deploys only what the gate approved. If any check above fails, this job
+  # never starts - that `needs: verify-gate` line is the whole point.
+  deploy-dev:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [image, verify-gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE: ${{ needs.image.outputs.image }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: gate
+      # Pull the exact digest the gate checked. If we pulled a tag instead,
+      # someone could move that tag between the check and the deploy, and we
+      # would end up running an image nobody verified.
+      - name: Pull the VERIFIED digest and load it into the cluster
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker pull "$IMAGE@$DIGEST"
+          docker tag "$IMAGE@$DIGEST" golden-path:verified
+          kind load docker-image golden-path:verified --name gate
+      - name: Deploy with the dev overlay
+        run: |
+          kubectl apply -k k8s/overlays/dev
+          kubectl -n golden-path-dev set image deploy/golden-path app=golden-path:verified
+          kubectl -n golden-path-dev rollout status deploy/golden-path --timeout=180s
+      - name: Smoke test
+        run: |
+          kubectl -n golden-path-dev port-forward svc/golden-path 8080:80 &
+          sleep 5
+          curl -sf localhost:8080/api/hello
+          echo "Deployed and healthy: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
