@@ -31,6 +31,25 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21', cache: maven }
       - run: ./mvnw -B verify
+      # if: always() so a failed test still reports which class failed.
+      - name: Test report
+        if: always()
+        run: |
+          {
+            echo "# Tests"
+            echo
+            if ls target/surefire-reports/*.txt >/dev/null 2>&1; then
+              echo "| Test class | Result |"
+              echo "|---|---|"
+              for f in target/surefire-reports/*.txt; do
+                cls=$(basename "$f" .txt)
+                line=$(grep -m1 "Tests run:" "$f" 2>/dev/null || echo "no result line")
+                echo "| \`$cls\` | $line |"
+              done
+            else
+              echo "No test reports were produced - the build failed before tests ran."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   dependency-scan:
     runs-on: ubuntu-latest
@@ -84,6 +103,31 @@ jobs:
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # if: always() so a FAILED scan still says what it found and where.
+      - name: Secret scan report
+        if: always()
+        run: |
+          {
+            echo "# Secret scan (Gitleaks)"
+            echo
+            echo "Scans the **full git history**, not just the latest commit: a secret"
+            echo "removed in a later commit is still in the history, and still leaked."
+            echo
+            if [ -f results.sarif ]; then
+              n=$(jq '[.runs[].results[]?] | length' results.sarif)
+              if [ "$n" -eq 0 ]; then
+                echo "**PASS** - no secrets found in any commit."
+              else
+                echo "**FAIL** - $n finding(s). Rotate the credential first; deleting the commit is not enough."
+                echo
+                echo "| Rule | File | Line |"
+                echo "|---|---|---|"
+                jq -r '.runs[].results[]? | "| `\(.ruleId)` | `\(.locations[0].physicalLocation.artifactLocation.uri)` | \(.locations[0].physicalLocation.region.startLine // 0) |"' results.sarif
+              fi
+            else
+              echo "No SARIF output was produced."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   workflow-scan:
     runs-on: ubuntu-latest
@@ -93,10 +137,34 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: '3.12' }
+      - name: Install zizmor
+        run: pip install --require-hashes -r requirements/zizmor.txt
+      # Collect results without failing, so the report below always runs.
       - name: zizmor - audit workflow files
         run: |
-          pip install --require-hashes -r requirements/zizmor.txt
-          zizmor .                       # audits this repo's workflows; fails on findings
+          zizmor --format sarif . > zizmor.sarif 2>/dev/null || true
+          zizmor --format plain . > zizmor.txt   2>&1      || true
+      - name: Workflow audit report
+        run: ./scripts/zizmor-report.sh zizmor.sarif >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload workflow audit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zizmor-${{ github.sha }}
+          path: |
+            zizmor.sarif
+            zizmor.txt
+          retention-days: 30
+      # The gate. Fails the build if the audit found anything.
+      - name: Workflow audit gate
+        run: |
+          n=$(jq '[.runs[].results[]?] | length' zizmor.sarif)
+          if [ "$n" -gt 0 ]; then
+            echo "::error::zizmor found $n issue(s) in the workflows - see the Workflow audit report on the run summary"
+            cat zizmor.txt
+            exit 1
+          fi
+          echo "No workflow issues found."
+
 
   oidc-lab:
     # Proves our OIDC token identity is what a cloud provider would accept.
@@ -129,7 +197,18 @@ jobs:
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=golden-path-lab" | jq -r .value)
           echo "::add-mask::$OIDC_TOKEN"     # never show the raw token in logs
           export OIDC_TOKEN
-          python3 scripts/verify_oidc.py
+          python3 scripts/verify_oidc.py | tee oidc.out
+          {
+            echo "# OIDC identity check"
+            echo
+            echo "Acts like a cloud provider: validates the token's signature, issuer,"
+            echo "audience and expiry, then checks the **subject** is the one identity we"
+            echo "trust. A valid token from the wrong branch is still refused."
+            echo
+            echo '```'
+            cat oidc.out
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   image:
     needs: [test, dependency-scan, secret-scan, workflow-scan]

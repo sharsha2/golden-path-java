@@ -22,6 +22,11 @@ on:
 permissions:
   contents: read
 
+# Stops two runs verifying the same image at once.
+concurrency:
+  group: verify-${{ inputs.image }}
+  cancel-in-progress: false
+
 jobs:
   verify:
     runs-on: ubuntu-latest
