@@ -5,6 +5,14 @@ the kind of baseline a platform team gives every new service.
 
 ![ci](https://github.com/sharsha2/golden-path-java/actions/workflows/ci.yml/badge.svg)
 
+![Code graph of this repository](docs/graph.svg)
+
+*Four parallel checks feed the image job, which produces a digest. The signature,
+SBOM and provenance all attach to that digest, the gate reads all three, and only
+then does the deploy run the same digest. An interactive version is in
+[`docs/graph.html`](docs/graph.html); `graphify . --code-only` regenerates a
+complete one (293 nodes, 23 communities) into `graphify-out/`.*
+
 New here? **[`docs/architecture-graph.md`](docs/architecture-graph.md)** is a map of
 the whole repo — what each CI job is for, how the pieces connect, and what is
 still missing. There is a tabbed HTML version beside it
@@ -15,6 +23,7 @@ still missing. There is a tabbed HTML version beside it
 | If you want to... | Read |
 |---|---|
 | **see the whole repo as a map** | **[`docs/architecture-graph.md`](docs/architecture-graph.md)** — diagrams of the job graph, the trust chain and the gate |
+| explore the graph, clicking around | [`docs/graph.html`](docs/graph.html) — open it in a browser |
 | see the controls at a glance | [Controls, and the evidence for each](#controls-and-the-evidence-for-each) below |
 | understand how it was built up | [How this was built, one layer at a time](#how-this-was-built-one-layer-at-a-time) |
 | verify an image yourself | [The four claims](#the-four-claims-and-the-gate-that-enforces-them) |

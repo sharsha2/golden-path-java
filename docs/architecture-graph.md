@@ -3,6 +3,13 @@
 A living map of the repository: what it is, how the pieces connect, and what
 each one is for. Diagrams render on GitHub.
 
+![Code graph](graph.svg)
+
+An interactive version of this graph is [`graph.html`](graph.html) — click a node
+to read what it is for. `graphify . --code-only` regenerates a complete graph
+(293 nodes, 23 named communities) into `graphify-out/`, which is gitignored
+because it is build output.
+
 There is a tabbed version of this page at
 [`architecture-graph.html`](architecture-graph.html) — same content, grouped
 into Overview / Pipeline / Trust / The gate / Files / Status. Open it in a

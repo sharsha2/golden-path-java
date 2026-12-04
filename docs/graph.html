@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golden Path Code Graph</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f6f5f1; --surface:#fffefc; --ink:#14191d; --muted:#5a646c;
+  --line:#dcd8d0; --accent:#0f6b63; --accent-soft:#e2eeec;
+  --n-job:#cfe3df; --n-act:#e8e4da; --n-scr:#dfe4ef; --n-art:#f2e2cf; --n-env:#e3ded0;
+  --display:"Newsreader",Georgia,serif;
+  --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --paper:#131719; --surface:#1a1f22; --ink:#e9e7e2; --muted:#9aa4ac;
+  --line:#2b3237; --accent:#5ed3c6; --accent-soft:#17302e;
+  --n-job:#1f3e3a; --n-act:#2a2a26; --n-scr:#23293a; --n-art:#3b2f22; --n-env:#2c2a22;}}
+:root[data-theme="dark"]{
+  color-scheme:dark; --paper:#131719; --surface:#1a1f22; --ink:#e9e7e2; --muted:#9aa4ac;
+  --line:#2b3237; --accent:#5ed3c6; --accent-soft:#17302e;
+  --n-job:#1f3e3a; --n-act:#2a2a26; --n-scr:#23293a; --n-art:#3b2f22; --n-env:#2c2a22;}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);
+  font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1060px;margin:0 auto;padding:28px 20px 60px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--accent);margin:0 0 9px}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(1.7rem,4vw,2.3rem);
+  line-height:1.12;margin:0 0 10px;letter-spacing:-.015em}
+.sub{color:var(--muted);margin:0 0 18px;max-width:72ch}
+h2{font-family:var(--display);font-weight:600;font-size:1.3rem;margin:34px 0 8px}
+h3{font-size:1rem;font-weight:600;margin:0 0 7px}
+p{margin:0 0 13px;max-width:72ch}
+ul{margin:0 0 13px;padding-left:20px;max-width:72ch}
+li{margin:0 0 6px}
+code{font-family:var(--mono);font-size:.86em;background:var(--accent-soft);padding:.12em .34em;border-radius:3px}
+a{color:var(--accent)}
+.graphbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 10px;
+  font-size:.82rem;color:var(--muted)}
+.key{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.key i{width:12px;height:12px;border:1px solid var(--ink);display:inline-block;border-radius:2px}
+.tog{display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
+.tog input{accent-color:var(--accent);margin:0}
+.graphbar button{margin-left:auto;font-family:var(--body);font-size:.82rem;cursor:pointer;
+  padding:6px 12px;border:1px solid var(--accent);background:var(--accent-soft);
+  color:var(--ink);border-radius:3px}
+.graphbar button:hover{background:var(--accent);color:var(--paper)}
+#cy{height:min(66vh,620px);border:1px solid var(--line);background:var(--surface);margin:0 0 12px}
+#g-info{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);
+  padding:14px 16px;margin:0 0 22px;min-height:104px}
+#g-info h3{font-family:var(--body)}
+#g-info p{margin:0 0 8px;font-size:.92rem}
+#g-info .hint{color:var(--muted);font-size:.85rem;margin:0}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:.85rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="eyebrow">golden-path-java · code graph</p>
+<h1>Every job, action, script and claim in one picture</h1>
+<p class="sub">Read from the indexed code graph at commit <code>4776366</code> &mdash; 78 nodes, 96 edges. Click any node to read what it is for. Drag to pan, scroll to zoom.</p>
+
+
+
+
+
+
+<div class="graphbar">
+  <span class="key"><i style="background:var(--n-job)"></i>job</span>
+  <span class="key"><i style="background:var(--n-art)"></i>claim</span>
+  <span class="key"><i style="background:var(--n-scr)"></i>script</span>
+  <span class="key"><i style="background:var(--n-act)"></i>pinned action</span>
+  <label class="tog"><input type="checkbox" id="t-scr"> scripts</label>
+  <label class="tog"><input type="checkbox" id="t-act"> actions</label>
+  <button type="button" id="g-fit">Reset</button>
+</div>
+
+<div id="cy" role="img" aria-label="The pipeline as a graph, left to right: four parallel checks feed the image job, which produces a digest; the sign job attaches a signature, SBOM attestation and SLSA provenance to that digest; the verify gate reads all three; only then does deploy-dev run the same digest in the dev overlay. The oidc-lab job is unconnected on purpose."></div>
+
+<div id="g-info">
+  <h3 id="g-title">Click a node</h3>
+  <p id="g-body">Nothing is selected yet. Clicking a node explains what it is for and dims everything it is not connected to.</p>
+  <p id="g-edges" class="hint"></p>
+</div>
+
+<h3>How to read it</h3>
+<ul>
+<li><b>Thick solid arrows</b> are <code>needs:</code>. A job waits for everything pointing into it.</li>
+<li><b>Teal dashed arrows</b> are claims being produced, attached, or read.</li>
+<li><b>The ringed node</b> is the image digest &mdash; the hub everything else refers to.</li>
+</ul>
+<p>Two things are worth spotting. <b>Four checks converge on <code>image</code></b>, so nothing is built until all of them pass. And <b><code>oidc-lab</code> connects to nothing</b>, deliberately: it only runs on pushes to main, and putting it in <code>image</code>'s <code>needs:</code> would skip the image scan entirely on pull requests.</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js"></script>
+<script>
+(function(){
+  var host = document.getElementById('cy');
+  if (!host) return;
+  if (!window.cytoscape) { host.textContent =
+    'The graph library did not load. The diagrams in the other tabs cover the same ground.'; return; }
+
+  var CX = 178, CY = 74;   // fixed grid: column width, row height
+  // id, label, kind, col, row, description, where
+  var N = [
+    ['test','test','job',0,0,'Runs the unit tests and reports per test class, with if: always() so a failing test still names the class.','ci.yml:25'],
+    ['dep','dependency-scan','job',0,1,'Trivy over pom.xml. Joins findings to the Packages block, so the report names the exact line a bad dependency sits on.','ci.yml:54'],
+    ['sec','secret-scan','job',0,2,'Gitleaks over the full git history, because a secret removed in a later commit is still leaked.','ci.yml:95'],
+    ['wf','workflow-scan','job',0,3,'zizmor audits the workflow files themselves: template injection, dangerous triggers, over-broad permissions.','ci.yml:132'],
+    ['oidc','oidc-lab','job',0,5.3,'Requests an OIDC token and verifies it as a cloud provider would. In nobody’s needs: on purpose — it is push-only, and a skipped dependency would skip the image scan on pull requests.','ci.yml:169'],
+    ['img','image','job',1,1.5,'Builds, scans once into a file, reports, gates on that file, then pushes to GHCR on main only. Exports the image and digest as job outputs.','ci.yml:213'],
+    ['sign','sign','job',2,0,'Signs the digest keylessly, attests the SBOM, attaches SLSA provenance. Small job with no checkout, so the signing token sits where almost nothing runs.','ci.yml:296'],
+    ['digest','image digest','art',2,2.6,'The hub. Every claim attaches to this and the deploy pulls exactly this. A tag is refused everywhere, because a tag could be moved between the check and the run.',''],
+    ['sig','signature','art',3,-0.1,'Keyless cosign signature over the digest. Answers "did this come from our pipeline?" Recorded in the public Rekor log.',''],
+    ['sbom','SBOM attestation','art',3,1.1,'CycloneDX inventory, signed and bound to the digest. Answers "what is inside it?" 69 components.',''],
+    ['prov','SLSA provenance','art',3,2.3,'Repo, commit, workflow, trigger and runner, signed by GitHub rather than by us. Answers "how was it built?"',''],
+    ['verify','verify gate','job',4,1.1,'Refuses anything not pinned by digest, then checks signature, SBOM attestation and provenance. The trusted identity is written into the file, not passed in.','verify-image.yml'],
+    ['dep2','deploy-dev','job',5,2.3,'Pulls the exact digest the gate verified, loads it into a throwaway kind cluster and smoke-tests the endpoint.','ci.yml:411'],
+    ['k8s','k8s/overlays/dev','env',6,2.3,'Kustomize overlay the verified digest is deployed into. Generated ConfigMaps carry a content hash, so changing a value rolls the pods.',''],
+    ['s_dep','dep-report.sh','scr',0.62,0.62,'Turns Trivy JSON into a report naming pom.xml line numbers for direct dependencies, and marking transitive ones that have no line of their own.','scripts/'],
+    ['s_zz','zizmor-report.sh','scr',0.62,3.6,'Turns zizmor SARIF into a per-file report and uploads SARIF plus plain text as the zizmor-<sha> artifact.','scripts/'],
+    ['s_bld','build-report.sh','scr',1,3.1,'Image facts, the OS-versus-application split, the blocking table with each finding’s layer, and an SBOM component breakdown.','scripts/'],
+    ['s_oid','verify_oidc.py','scr',0.62,4.8,'Validates signature, issuer, audience and expiry, then checks the subject is the one trusted identity. Pins RS256 so a forged token cannot downgrade to none.','scripts/'],
+    ['a_co','actions/checkout','act',2.1,4.5,'Pinned by commit SHA, with persist-credentials: false so the git token is not left on disk. Used by seven jobs.',''],
+    ['a_java','actions/setup-java','act',3.3,4.5,'Pinned by commit SHA. Caches Maven so Trivy resolves dependencies locally instead of hitting Maven Central.',''],
+    ['a_py','actions/setup-python','act',4.5,4.5,'Pinned by commit SHA. Both Python jobs install from hash-pinned requirements files.',''],
+    ['a_up','actions/upload-artifact','act',5.7,4.5,'Pinned by commit SHA. Attaches the SBOM, raw scan JSON and workflow audit to the run.',''],
+    ['a_tv','trivy-action','act',2.1,5.4,'Pinned by commit SHA to a release published five weeks after the March 2026 tag-hijack of this very action.',''],
+    ['a_gl','gitleaks-action','act',3.3,5.4,'Pinned by commit SHA. Runs with fetch-depth: 0 so it sees every commit.',''],
+    ['a_cos','cosign-installer','act',4.5,5.4,'Pinned by commit SHA. Verifies the cosign binary it downloads against a checksum baked into the pinned action commit.',''],
+    ['a_att','actions/attest','act',5.7,5.4,'Pinned by commit SHA. Produces SLSA provenance signed by GitHub.',''],
+    ['a_kind','helm/kind-action','act',6.9,4.95,'Pinned by commit SHA. Creates the throwaway cluster the verified image is deployed into.','']
+  ];
+  var E = [
+    ['test','img','needs'],['dep','img','needs'],['sec','img','needs'],['wf','img','needs'],
+    ['img','sign','needs'],['img','digest','makes'],
+    ['sign','sig','makes'],['sign','sbom','makes'],['sign','prov','makes'],
+    ['sig','digest','on'],['sbom','digest','on'],['prov','digest','on'],
+    ['sig','verify','reads'],['sbom','verify','reads'],['prov','verify','reads'],
+    ['verify','dep2','needs'],['digest','dep2','runs'],['dep2','k8s','deploys'],
+    ['dep','s_dep','runs'],['wf','s_zz','runs'],['img','s_bld','runs'],['oidc','s_oid','runs'],
+    ['test','a_co','uses'],['test','a_java','uses'],['dep','a_co','uses'],['dep','a_java','uses'],
+    ['dep','a_tv','uses'],['sec','a_co','uses'],['sec','a_gl','uses'],['wf','a_co','uses'],
+    ['wf','a_py','uses'],['wf','a_up','uses'],['oidc','a_co','uses'],['oidc','a_py','uses'],
+    ['img','a_co','uses'],['img','a_tv','uses'],['img','a_up','uses'],['sign','a_cos','uses'],
+    ['sign','a_tv','uses'],['sign','a_att','uses'],['dep2','a_co','uses'],['dep2','a_kind','uses'],
+    ['verify','a_cos','uses']
+  ];
+
+  var cssv = getComputedStyle(document.documentElement);
+  function v(n){ return cssv.getPropertyValue(n).trim(); }
+
+  var cy = cytoscape({
+    container: host,
+    elements:
+      N.map(function(n){ return {
+        data:{id:n[0],label:n[1],kind:n[2],desc:n[5],loc:n[6]},
+        position:{x:n[3]*CX, y:n[4]*CY}
+      };}).concat(
+      E.map(function(e){ return {data:{source:e[0],target:e[1],rel:e[2]}};})),
+    layout:{ name:'preset', fit:true, padding:26 },
+    style:[
+      { selector:'node', style:{
+          'label':'data(label)','font-size':'10px','font-family':'IBM Plex Sans, sans-serif',
+          'font-weight':500,'color':v('--ink'),'text-valign':'center','text-halign':'center',
+          'text-wrap':'wrap','text-max-width':'94px','width':'118px','height':'34px',
+          'shape':'round-rectangle','border-width':1.1,'border-color':v('--ink'),
+          'background-color':v('--n-job') }},
+      { selector:'node[kind="act"]', style:{'background-color':v('--n-act'),'width':'112px','height':'26px','font-size':'9px','border-style':'dashed'}},
+      { selector:'node[kind="scr"]', style:{'background-color':v('--n-scr'),'shape':'cut-rectangle','width':'112px','height':'26px','font-size':'9px'}},
+      { selector:'node[kind="art"]', style:{'background-color':v('--n-art'),'shape':'round-rectangle','width':'112px','height':'40px'}},
+      { selector:'node[kind="env"]', style:{'background-color':v('--n-env'),'shape':'barrel'}},
+      { selector:'node#digest', style:{'border-width':3,'border-color':v('--accent'),'width':'124px','height':'50px','font-size':'11px','font-weight':600}},
+      { selector:'edge', style:{
+          'width':1.2,'line-color':v('--muted'),'target-arrow-color':v('--muted'),
+          'target-arrow-shape':'triangle','arrow-scale':0.75,
+          'curve-style':'taxi','taxi-direction':'horizontal','taxi-turn':'50%','taxi-turn-min-distance':12 }},
+      { selector:'edge[rel="needs"]', style:{'width':2.2,'line-color':v('--ink'),'target-arrow-color':v('--ink')}},
+      { selector:'edge[rel="makes"],edge[rel="on"],edge[rel="reads"],edge[rel="runs"],edge[rel="deploys"]',
+        style:{'line-style':'dashed','line-color':v('--accent'),'target-arrow-color':v('--accent'),'width':1.5}},
+      { selector:'edge[rel="uses"]', style:{'line-style':'dotted','width':0.9,'opacity':0.4,'curve-style':'bezier'}},
+      { selector:'.hid', style:{'display':'none'}},
+      { selector:'.dim', style:{'opacity':0.12}},
+      { selector:'.sel', style:{'border-width':3,'border-color':v('--accent')}}
+    ],
+    wheelSensitivity:0.22, minZoom:0.25, maxZoom:2.4
+  });
+
+  // layers off by default: that is what keeps the default view readable
+  function layer(kind, on){
+    var sel = cy.nodes('[kind="'+kind+'"]');
+    sel.toggleClass('hid', !on);
+    sel.connectedEdges().toggleClass('hid', !on);
+    cy.fit(cy.elements(':visible'), 24);
+  }
+  layer('scr', false); layer('act', false);
+  document.getElementById('t-scr').addEventListener('change', function(){ layer('scr', this.checked); });
+  document.getElementById('t-act').addEventListener('change', function(){ layer('act', this.checked); });
+
+  var KIND = {job:'CI job', act:'pinned action', scr:'script', art:'claim', env:'deploy target'};
+  var T=document.getElementById('g-title'), B=document.getElementById('g-body'), X=document.getElementById('g-edges');
+
+  cy.on('tap','node',function(ev){
+    var n=ev.target, d=n.data();
+    cy.elements().removeClass('dim sel');
+    cy.elements(':visible').difference(n.closedNeighborhood()).addClass('dim');
+    n.addClass('sel');
+    T.textContent = d.label + '  ·  ' + (KIND[d.kind]||d.kind);
+    B.textContent = d.desc;
+    var ins=n.incomers('node').map(function(x){return x.data('label');});
+    var outs=n.outgoers('node').map(function(x){return x.data('label');});
+    var bits=[];
+    if (d.loc) bits.push('Defined at '+d.loc+'.');
+    if (ins.length)  bits.push('Waits for / fed by: '+ins.join(', ')+'.');
+    if (outs.length) bits.push('Feeds / uses: '+outs.join(', ')+'.');
+    if (!ins.length && !outs.length) bits.push('Connected to nothing else, on purpose.');
+    X.textContent = bits.join(' ');
+  });
+  cy.on('tap', function(ev){
+    if (ev.target===cy){
+      cy.elements().removeClass('dim sel');
+      T.textContent='Click a node';
+      B.textContent='Nothing is selected. Clicking a node explains what it is for and dims everything it is not connected to.';
+      X.textContent='';
+    }
+  });
+  document.getElementById('g-fit').addEventListener('click', function(){
+    cy.elements().removeClass('dim sel'); cy.fit(cy.elements(':visible'), 24);
+  });
+  window.addEventListener('resize', function(){ cy.resize(); cy.fit(cy.elements(':visible'), 24); });
+  window.__cyFit = function(){ cy.resize(); cy.fit(cy.elements(':visible'), 24); };
+})();
+</script>
+
+<footer>
+<p>Generated from the repository's own structure: job dependencies and <code>uses:</code> edges
+are read from the indexed code graph, not written by hand. A narrative version of the same
+material lives in <code>docs/architecture-graph.md</code>.</p>
+</footer>
+</div>
+</body>
+</html>
