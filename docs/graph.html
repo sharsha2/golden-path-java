@@ -44,14 +44,14 @@ a{color:var(--accent)}
 .graphbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 10px;
   font-size:.82rem;color:var(--muted)}
 .key{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.key i{width:12px;height:12px;border:1px solid var(--ink);display:inline-block;border-radius:2px}
+.key i{width:12px;height:12px;border:1px solid #56606a;display:inline-block;border-radius:2px}
 .tog{display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
 .tog input{accent-color:var(--accent);margin:0}
 .graphbar button{margin-left:auto;font-family:var(--body);font-size:.82rem;cursor:pointer;
   padding:6px 12px;border:1px solid var(--accent);background:var(--accent-soft);
   color:var(--ink);border-radius:3px}
 .graphbar button:hover{background:var(--accent);color:var(--paper)}
-#cy{height:min(66vh,620px);border:1px solid var(--line);background:var(--surface);margin:0 0 12px}
+#cy{height:min(66vh,620px);border:1px solid var(--line);background:#fbfaf7;margin:0 0 12px}
 #g-info{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);
   padding:14px 16px;margin:0 0 22px;min-height:104px}
 #g-info h3{font-family:var(--body)}
@@ -75,10 +75,10 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
 
 
 <div class="graphbar">
-  <span class="key"><i style="background:var(--n-job)"></i>job</span>
-  <span class="key"><i style="background:var(--n-art)"></i>claim</span>
-  <span class="key"><i style="background:var(--n-scr)"></i>script</span>
-  <span class="key"><i style="background:var(--n-act)"></i>pinned action</span>
+  <span class="key"><i style="background:#cfe3df"></i>job</span>
+  <span class="key"><i style="background:#f6dfc4"></i>claim</span>
+  <span class="key"><i style="background:#dfe4ef"></i>script</span>
+  <span class="key"><i style="background:#e8e4da"></i>pinned action</span>
   <label class="tog"><input type="checkbox" id="t-scr"> scripts</label>
   <label class="tog"><input type="checkbox" id="t-act"> actions</label>
   <button type="button" id="g-fit">Reset</button>
@@ -157,6 +157,9 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
 
   var cssv = getComputedStyle(document.documentElement);
   function v(n){ return cssv.getPropertyValue(n).trim(); }
+  // Node colours are fixed, not theme variables: the fills are light pastels,
+  // so the label has to stay dark on both themes or it disappears.
+  var INK='#14191d', EDGE='#8b949b', FILL={job:'#cfe3df',act:'#e8e4da',scr:'#dfe4ef',art:'#f6dfc4',env:'#e3ded0'};
 
   var cy = cytoscape({
     container: host,
@@ -170,26 +173,26 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
     style:[
       { selector:'node', style:{
           'label':'data(label)','font-size':'10px','font-family':'IBM Plex Sans, sans-serif',
-          'font-weight':500,'color':v('--ink'),'text-valign':'center','text-halign':'center',
-          'text-wrap':'wrap','text-max-width':'94px','width':'118px','height':'34px',
-          'shape':'round-rectangle','border-width':1.1,'border-color':v('--ink'),
-          'background-color':v('--n-job') }},
-      { selector:'node[kind="act"]', style:{'background-color':v('--n-act'),'width':'112px','height':'26px','font-size':'9px','border-style':'dashed'}},
-      { selector:'node[kind="scr"]', style:{'background-color':v('--n-scr'),'shape':'cut-rectangle','width':'112px','height':'26px','font-size':'9px'}},
-      { selector:'node[kind="art"]', style:{'background-color':v('--n-art'),'shape':'round-rectangle','width':'112px','height':'40px'}},
-      { selector:'node[kind="env"]', style:{'background-color':v('--n-env'),'shape':'barrel'}},
-      { selector:'node#digest', style:{'border-width':3,'border-color':v('--accent'),'width':'124px','height':'50px','font-size':'11px','font-weight':600}},
+          'font-weight':600,'color':INK,'text-valign':'center','text-halign':'center',
+          'text-wrap':'wrap','text-max-width':'104px','width':'128px','height':'38px',
+          'shape':'round-rectangle','border-width':1.2,'border-color':'#56606a',
+          'background-color':FILL.job }},
+      { selector:'node[kind="act"]', style:{'background-color':FILL.act,'width':'122px','height':'28px','font-size':'10px','border-style':'dashed'}},
+      { selector:'node[kind="scr"]', style:{'background-color':FILL.scr,'shape':'cut-rectangle','width':'122px','height':'28px','font-size':'10px'}},
+      { selector:'node[kind="art"]', style:{'background-color':FILL.art,'shape':'round-rectangle','width':'124px','height':'42px'}},
+      { selector:'node[kind="env"]', style:{'background-color':FILL.env,'shape':'barrel','width':'132px'}},
+      { selector:'node#digest', style:{'border-width':3,'border-color':'#0f6b63','width':'136px','height':'54px','font-size':'12px','font-weight':700}},
       { selector:'edge', style:{
-          'width':1.2,'line-color':v('--muted'),'target-arrow-color':v('--muted'),
+          'width':1.4,'line-color':EDGE,'target-arrow-color':EDGE,
           'target-arrow-shape':'triangle','arrow-scale':0.75,
           'curve-style':'taxi','taxi-direction':'horizontal','taxi-turn':'50%','taxi-turn-min-distance':12 }},
-      { selector:'edge[rel="needs"]', style:{'width':2.2,'line-color':v('--ink'),'target-arrow-color':v('--ink')}},
+      { selector:'edge[rel="needs"]', style:{'width':2.4,'line-color':EDGE,'target-arrow-color':EDGE}},
       { selector:'edge[rel="makes"],edge[rel="on"],edge[rel="reads"],edge[rel="runs"],edge[rel="deploys"]',
-        style:{'line-style':'dashed','line-color':v('--accent'),'target-arrow-color':v('--accent'),'width':1.5}},
+        style:{'line-style':'dashed','line-color':'#1b9c90','target-arrow-color':'#1b9c90','width':1.8}},
       { selector:'edge[rel="uses"]', style:{'line-style':'dotted','width':0.9,'opacity':0.4,'curve-style':'bezier'}},
       { selector:'.hid', style:{'display':'none'}},
       { selector:'.dim', style:{'opacity':0.12}},
-      { selector:'.sel', style:{'border-width':3,'border-color':v('--accent')}}
+      { selector:'.sel', style:{'border-width':3.5,'border-color':'#0f6b63'}}
     ],
     wheelSensitivity:0.22, minZoom:0.25, maxZoom:2.4
   });
