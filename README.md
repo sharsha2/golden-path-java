@@ -1,11 +1,32 @@
-# Golden Path Starter (Java) – P1
+# Golden Path Starter (Java)
 
 A small Spring Boot service with a **secure-by-default container and CI pipeline**:
 the kind of baseline a platform team gives every new service.
 
 ![ci](https://github.com/sharsha2/golden-path-java/actions/workflows/ci.yml/badge.svg)
 
-## What it proves
+New here? **[`docs/architecture-graph.md`](docs/architecture-graph.md)** is a map of
+the whole repo — what each CI job is for, how the pieces connect, and what is
+still missing. There is a tabbed HTML version beside it
+(`docs/architecture-graph.html`) if you would rather open it in a browser.
+
+## Where to start
+
+| If you want to... | Read |
+|---|---|
+| **see the whole repo as a map** | **[`docs/architecture-graph.md`](docs/architecture-graph.md)** — diagrams of the job graph, the trust chain and the gate |
+| see the controls at a glance | [Controls, and the evidence for each](#controls-and-the-evidence-for-each) below |
+| understand how it was built up | [How this was built, one layer at a time](#how-this-was-built-one-layer-at-a-time) |
+| verify an image yourself | [The four claims](#the-four-claims-and-the-gate-that-enforces-them) |
+| see proof the checks reject things | [`docs/signing-notes.md`](docs/signing-notes.md) and [`docs/provenance-notes.md`](docs/provenance-notes.md) |
+| see how the image was built | [`docs/provenance-notes.md`](docs/provenance-notes.md) |
+| look up a command | [Command reference](#command-reference--every-command-used-and-what-it-means) |
+| reproduce it step by step | [Appendix: the long version](#appendix-the-long-version) |
+| know what is still missing | [Known gaps](#known-gaps--whats-next) |
+
+---
+
+## Controls, and the evidence for each
 
 | Control | How | Evidence |
 |---|---|---|
@@ -165,11 +186,11 @@ next. If you are using this repo as a reference, work down this list in order.
 ```
 Stage 1   a plain app                      "it runs"
 Stage 2   a hardened container             "it runs with nothing extra"
-Stage 3   running on Kubernetes            "it runs where I can watch it"
+Stage 3   running on Kubernetes            "it runs where it can be observed"
 Stage 4   one definition, many envs        "it runs the same everywhere"
-Stage 5   break it on purpose              "I know what failure looks like"
+Stage 5   break it on purpose              "failure is a known quantity"
 Stage 6   gates in CI                      "bad code cannot get in"
-Stage 7   signing and provenance           "I can prove where this came from"
+Stage 7   signing and provenance           "its origin is provable"
 Stage 8   a gate that blocks deploys       "unproven images do not ship"
 ```
 
@@ -472,7 +493,7 @@ had been public for less than a week, and neither carried a fix we needed. The
 Trivy project itself was compromised in March 2026, which is exactly why a
 brand-new scanner release is not a safe default.
 
-## A control I tested and found wanting
+## When a control was not working
 
 The secret gate did not work on the first attempt, and that is worth recording.
 
@@ -532,11 +553,11 @@ The remaining zeros are honest: no `SAST` yet (CodeQL is a later project), no
 `Fuzzing`, and `Code-Review`, `Contributors` and `Maintained` all need either
 other people or more calendar time.
 
-## What I deliberately did NOT do (yet)
+## Deliberately out of scope
 
 - **Image signing and SBOMs:** next project (P2).
 - **Pod security hardening and admission policies:** P4.
-- **SAST (CodeQL/Semgrep):** Month 5.
+- **SAST (CodeQL/Semgrep):** not yet.
 
 ---
 
@@ -544,33 +565,10 @@ other people or more calendar time.
 
 Everything above is the summary. What follows is the full write-up of the same
 stages — every decision, every command, and what went wrong on the way. Read it
-if you are reproducing this, not if you are just evaluating it.
+if you are reproducing the setup; skip it if the summary was enough.
 
-A tiny Spring Boot service used as a hands-on lab for **container and Kubernetes
-security**. The app itself is deliberately boring — one endpoint that returns a
-greeting. The interesting part is everything around it: how it gets packaged,
-how it gets hardened, and how it gets deployed.
-
-The repo is built in five stages: build it, package it two ways (one bad, one
-hardened), deploy it, split it per environment, then break it on purpose to
-learn how to diagnose and recover. Where there's a bad version
-and a good version, both are kept — so you can measure the difference instead of
-taking it on faith.
-
-## Where to start
-
-| If you want to... | Read |
-|---|---|
-| see what this proves, quickly | [What it proves](#what-it-proves) below |
-| understand how it was built up | [How this was built, one layer at a time](#how-this-was-built-one-layer-at-a-time) |
-| verify an image yourself | [The four claims](#the-four-claims-and-the-gate-that-enforces-them) |
-| see proof the checks reject things | [`docs/signing-notes.md`](docs/signing-notes.md) and [`docs/provenance-notes.md`](docs/provenance-notes.md) |
-| see how the image was built | [`docs/provenance-notes.md`](docs/provenance-notes.md) |
-| look up a command | [Command reference](#command-reference--every-command-used-and-what-it-means) |
-| reproduce it step by step | [Appendix: the long version](#appendix-the-long-version) |
-| know what is still missing | [Known gaps](#known-gaps--whats-next) |
-
----
+Where there is an insecure version and a hardened version, both are kept, so the
+difference can be measured rather than asserted.
 
 ## The application
 
@@ -1377,7 +1375,7 @@ Reading the results:
 | Command | What it means |
 |---|---|
 | `kubectl version` | Client and server versions. If the server line answers, you're talking to a live cluster — but check *which* one. |
-| `kubectl config current-context` | **Which cluster am I about to change?** Run this before anything destructive. This repo's machine has three contexts. |
+| `kubectl config current-context` | **Which cluster is about to change?** Worth running before anything destructive, especially with more than one cluster configured. |
 | `kubectl config get-contexts` | List every cluster kubectl knows about. |
 | `kubectl cluster-info` | Control-plane and CoreDNS endpoints — a quick "is the cluster answering?" |
 | `kubectl get nodes` | List nodes and their `Ready` status. |
@@ -1435,23 +1433,25 @@ Reading the results:
 
 ---
 
-## Environment notes
+## Local setup gotchas
 
-Things that caused confusion on this machine and may again:
+Four things that waste an afternoon if you do not know them.
 
-- **Two container runtimes installed** — Docker Desktop and OrbStack. Check
-  which one `docker` talks to with `docker context ls`; the starred row wins.
-  `kind load` pushes from the *active* daemon, so switching contexts mid-lab
-  puts the image somewhere the cluster can't see it.
-- **Three kubectl contexts** — `kind-lab`, `kind-p1`, and `orbstack`. OrbStack
-  ships its own Kubernetes, which is *not* the kind cluster. Always confirm with
-  `kubectl config current-context` before debugging a "missing" deployment.
-- **`java.version` is 21** in `pom.xml`, matching both the Temurin 21 builder
-  and the distroless `java21` runtime. Bumping one without the others produces
-  `release version N not supported`.
+- **More than one container runtime.** Docker Desktop, OrbStack, Colima and
+  Podman can all provide `docker`. Check which daemon is actually in use with
+  `docker context ls` — the starred row wins. `kind load` pushes from the
+  *active* daemon, so switching context midway puts the image somewhere the
+  cluster cannot see it.
+- **More than one Kubernetes context.** Some runtimes ship their own cluster
+  alongside any `kind` cluster you create. Confirm with
+  `kubectl config current-context` before debugging a deployment that appears
+  to be missing — it is usually in the other cluster.
+- **Three places pin the Java version**, and they must agree: `java.version` in
+  `pom.xml`, the builder image, and the distroless runtime image. Bumping one
+  alone gives `release version N not supported`.
 - **Multi-arch builds** produce a manifest list plus attestations, which can
   trip up `kind load`. If it fails, build single-platform:
-  `docker build --platform linux/arm64 --provenance=false -t golden-path:0.1.0 .`
+  `docker build --platform linux/arm64 --provenance=false -t golden-path:ci .`
 
 ## Layout
 

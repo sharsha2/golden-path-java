@@ -51,7 +51,7 @@ got "https://github.com/sharsha2/golden-path-java/.github/workflows/ci.yml@refs/
 
 The error names both sides: what was demanded, and what was actually there.
 
-This is the **same lesson as the Week 3 OIDC verifier**: a cryptographically
+This is the **same lesson as the OIDC verifier** in `scripts/verify_oidc.py`: a cryptographically
 valid credential presented by the wrong subject must still be refused. The
 signature here is real. The certificate chains to Fulcio. The Rekor entry
 exists. None of that matters, because identity did not match.
@@ -79,7 +79,7 @@ Error: no signatures found
 
 Default-deny, which is the correct posture: an unsigned artifact is refused, not
 waved through. Note this is nginx — a perfectly legitimate, widely used image.
-"Rejected" means *"not from my pipeline"*, not *"malicious"*.
+"Rejected" means *"not built by this pipeline"*, not *"malicious"*.
 
 ## The two failures are different, and the difference matters
 

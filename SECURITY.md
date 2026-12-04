@@ -14,7 +14,7 @@ Only the latest commit on `main` is supported.
 
 ## Scope
 
-This is a learning and portfolio project, not production software. `Dockerfile.naive`
+This is a learning project, not production software. `Dockerfile.naive`
 is intentionally insecure and exists only for comparison against `Dockerfile`.
 
 See the [CI pipeline](https://github.com/sharsha2/golden-path-java/blob/main/.github/workflows/ci.yml)

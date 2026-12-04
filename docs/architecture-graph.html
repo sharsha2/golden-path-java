@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golden Path Repo Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky tab bar over a single reading column; SVG figures full-width. */
+:root{
+  --paper:#f6f5f1; --surface:#fffefc; --ink:#14191d; --muted:#5a646c;
+  --line:#dcd8d0; --accent:#0f6b63; --accent-soft:#e2eeec;
+  --pass:#1f6b3a; --fail:#a42a22; --warn:#8a5600;
+  --display:"Newsreader",Georgia,serif;
+  --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --paper:#131719; --surface:#1a1f22; --ink:#e9e7e2; --muted:#9aa4ac;
+  --line:#2b3237; --accent:#5ed3c6; --accent-soft:#17302e;
+  --pass:#62c08a; --fail:#e8837a; --warn:#d6a44f;}}
+:root[data-theme="dark"]{
+  color-scheme:dark; --paper:#131719; --surface:#1a1f22; --ink:#e9e7e2; --muted:#9aa4ac;
+  --line:#2b3237; --accent:#5ed3c6; --accent-soft:#17302e;
+  --pass:#62c08a; --fail:#e8837a; --warn:#d6a44f;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);
+  font-size:15.5px;line-height:1.62;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px 80px}
+header{padding:44px 0 18px}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--accent);margin:0 0 10px}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(1.9rem,4.6vw,2.6rem);
+  line-height:1.1;margin:0 0 12px;letter-spacing:-.015em}
+.standfirst{font-size:1.04rem;color:var(--muted);margin:0;max-width:64ch}
+nav{position:sticky;top:0;z-index:5;background:var(--paper);
+  border-bottom:2px solid var(--ink);padding:10px 0 0;margin:22px 0 0}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding-bottom:0}
+.tabs button{font-family:var(--body);font-size:.88rem;font-weight:500;color:var(--muted);
+  background:none;border:none;border-bottom:3px solid transparent;
+  padding:9px 13px;cursor:pointer;white-space:nowrap;margin-bottom:-2px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+h2{font-family:var(--display);font-weight:600;font-size:1.5rem;margin:34px 0 6px;letter-spacing:-.01em}
+h2:first-of-type{margin-top:26px}
+h3{font-size:1.02rem;font-weight:600;margin:26px 0 7px}
+p{margin:0 0 14px;max-width:66ch}
+ul,ol{margin:0 0 14px;padding-left:21px;max-width:66ch}
+li{margin:0 0 6px}
+code{font-family:var(--mono);font-size:.86em;background:var(--accent-soft);padding:.12em .35em;border-radius:3px}
+pre{font-family:var(--mono);font-size:.8rem;line-height:1.55;background:var(--surface);
+  border:1px solid var(--line);border-left:3px solid var(--accent);padding:13px 15px;
+  overflow-x:auto;margin:0 0 17px}
+pre code{background:none;padding:0}
+.tablewrap{overflow-x:auto;margin:0 0 18px;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.875rem;min-width:440px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);
+  background:var(--paper);font-weight:600}
+tr:last-child td{border-bottom:none}
+figure{margin:0 0 24px}
+svg.fig{display:block;max-width:100%;height:auto;margin:0 auto 8px;
+  background:var(--surface);border:1px solid var(--line)}
+figcaption{font-size:.85rem;color:var(--muted);max-width:66ch}
+figcaption b{color:var(--ink);font-weight:600}
+.fig text{font-family:"IBM Plex Sans",sans-serif}
+.fig .bx{fill:var(--surface);stroke:currentColor;stroke-width:1.3}
+.fig .lb{font-size:12px;fill:currentColor}
+.fig .sm{font-size:10.5px;fill:var(--muted)}
+.fig .tag{font-size:10.5px;fill:var(--accent);font-family:"IBM Plex Mono",monospace}
+.fig .no{font-size:10.5px;fill:var(--fail);font-family:"IBM Plex Mono",monospace}
+.note{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--warn);
+  padding:14px 16px;margin:0 0 18px}
+.note .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--warn);display:block;margin-bottom:6px}
+.note p:last-child{margin-bottom:0}
+.done{color:var(--pass);font-weight:600}
+.todo{color:var(--fail);font-weight:600}
+.src{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:.86rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">golden-path-java · repo map</p>
+  <h1>What this repo does</h1>
+  <p class="standfirst">A small Spring Boot service used as a working example of a secure software supply chain. The app is deliberately boring; the point is everything around it.</p>
+</header>
+
+<nav>
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="t-over" aria-controls="p-over" aria-selected="true">Overview</button>
+    <button role="tab" id="t-pipe" aria-controls="p-pipe" aria-selected="false">Pipeline</button>
+    <button role="tab" id="t-trust" aria-controls="p-trust" aria-selected="false">Trust</button>
+    <button role="tab" id="t-gate" aria-controls="p-gate" aria-selected="false">The gate</button>
+    <button role="tab" id="t-files" aria-controls="p-files" aria-selected="false">Files</button>
+    <button role="tab" id="t-status" aria-controls="p-status" aria-selected="false">Status</button>
+  </div>
+</nav>
+
+<!-- ===================== OVERVIEW ===================== -->
+<section role="tabpanel" id="p-over" aria-labelledby="t-over">
+<h2>The problem, in one paragraph</h2>
+<p>Your application is maybe one percent your own code. This container has <strong>69 components</strong> in it: 25 Debian packages and 43 Java libraries nobody here wrote or chose. So three questions usually have no good answer:</p>
+<ol>
+<li><strong>What is actually inside the thing we are running?</strong></li>
+<li><strong>Is any of it known to be broken right now?</strong></li>
+<li><strong>Did the thing in production really come from our source code?</strong></li>
+</ol>
+<p>Everything in this repo exists to turn those into facts you can check in seconds, and then to <em>refuse to deploy</em> when the answers are wrong.</p>
+
+<h2>Built in eight layers</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Layer</th><th>What went in</th><th>Weakness it closes</th></tr></thead>
+<tbody>
+<tr><td><strong>1 · App</strong></td><td>One endpoint, health probes, Actuator allowlist</td><td>Actuator will serve heap dumps and env vars if you let it</td></tr>
+<tr><td><strong>2 · Container</strong></td><td>Multi-stage, distroless, non-root UID 65532, digest-pinned</td><td>623&nbsp;MB → 224&nbsp;MB, root → 65532, 3 leaked passwords gone</td></tr>
+<tr><td><strong>3 · Kubernetes</strong></td><td>Deployment, Service, limits, three probes</td><td>No restart loops, no starved node, no traffic to an unready pod</td></tr>
+<tr><td><strong>4 · Environments</strong></td><td>Kustomize base + <code>dev</code> / <code>prod</code></td><td>Same image behaves differently per environment, no rebuild</td></tr>
+<tr><td><strong>5 · Failure practice</strong></td><td>Broke the deployment on purpose, recovered it</td><td>You cannot trust a recovery path you have never used</td></tr>
+<tr><td><strong>6 · CI gates</strong></td><td>Tests + dependency, secret, workflow and image scans</td><td>Known-bad code stops at the PR, not in production</td></tr>
+<tr><td><strong>7 · Proof of origin</strong></td><td>Keyless signature, signed SBOM, SLSA provenance</td><td>Registry access alone is no longer enough to ship</td></tr>
+<tr><td><strong>8 · Enforcement</strong></td><td>Reusable gate; deploy depends on it</td><td>Evidence is acted on, not just filed</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Four things worth knowing</h2>
+<div class="note">
+<span class="lbl">A control that was not working</span>
+<p>The standard secret-gate demo commits <code>AKIAIOSFODNN7EXAMPLE</code>, AWS's published example key. We did that and the gate <strong>passed</strong> — both GitHub push protection and Gitleaks allowlist it. A randomly generated key in the same format failed immediately. <strong>A control you have not tested is a control you do not have.</strong></p>
+</div>
+<div class="note">
+<span class="lbl">Distroless does not mean no CVEs</span>
+<p>Switching to distroless <em>raised</em> the CVE count from 0 to 16: Debian 12 lagged on patches, and distroless has no package manager to fix it with. Debian 13 scanned clean. When a base image is behind, you change base image rather than adding exceptions.</p>
+</div>
+<div class="note">
+<span class="lbl">Pinned digests age, and only a build notices</span>
+<p><code>CVE-2026-85091</code> in zlib was published weeks after the base was pinned. Nothing in the repo changed and the gate failed on main. That is the honest cost of digest pinning: reproducibility in exchange for maintenance.</p>
+</div>
+<div class="note">
+<span class="lbl">Verification can fail on a correct artifact</span>
+<p>A verify step failed with <code>none of the attestations matched</code>. The attestation was fine — a registry's listing is eventually consistent and the read ran one second after the write. Fix: retry the <em>lookup</em>. <strong>Never retry a verdict.</strong></p>
+</div>
+</section>
+
+<!-- ===================== PIPELINE ===================== -->
+<section role="tabpanel" id="p-pipe" aria-labelledby="t-pipe" hidden>
+<h2>The pipeline as it really is</h2>
+<p>Arrows are <code>needs:</code> dependencies, read from the indexed graph. A job starts only when everything pointing into it has passed.</p>
+
+<figure>
+<svg class="fig" viewBox="0 0 800 280" role="img" aria-label="Four checks run in parallel and all feed the image job. The image job feeds sign, verify-gate and deploy-dev. Sign also feeds verify-gate, and verify-gate feeds deploy-dev. The oidc-lab job stands apart with no dependencies.">
+<defs><marker id="g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="g1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+
+<text class="tag" x="16" y="20">PARALLEL</text>
+<rect class="bx" x="16" y="30" width="118" height="32" rx="3"/><text class="lb" x="75" y="51" text-anchor="middle">test</text>
+<rect class="bx" x="16" y="70" width="118" height="32" rx="3"/><text class="lb" x="75" y="91" text-anchor="middle">dependency-scan</text>
+<rect class="bx" x="16" y="110" width="118" height="32" rx="3"/><text class="lb" x="75" y="131" text-anchor="middle">secret-scan</text>
+<rect class="bx" x="16" y="150" width="118" height="32" rx="3"/><text class="lb" x="75" y="171" text-anchor="middle">workflow-scan</text>
+
+<line x1="134" y1="46" x2="196" y2="96" stroke="currentColor" stroke-width="1.2" marker-end="url(#g1)"/>
+<line x1="134" y1="86" x2="196" y2="102" stroke="currentColor" stroke-width="1.2" marker-end="url(#g1)"/>
+<line x1="134" y1="126" x2="196" y2="112" stroke="currentColor" stroke-width="1.2" marker-end="url(#g1)"/>
+<line x1="134" y1="166" x2="196" y2="118" stroke="currentColor" stroke-width="1.2" marker-end="url(#g1)"/>
+
+<rect class="bx" x="196" y="84" width="130" height="46" rx="3"/>
+<text class="lb" x="261" y="104" text-anchor="middle">image</text>
+<text class="sm" x="261" y="119" text-anchor="middle">build · scan · push</text>
+
+<line x1="326" y1="100" x2="392" y2="76" stroke="currentColor" stroke-width="1.2" marker-end="url(#g1)"/>
+<rect class="bx" x="392" y="52" width="140" height="46" rx="3"/>
+<text class="lb" x="462" y="72" text-anchor="middle">sign</text>
+<text class="sm" x="462" y="87" text-anchor="middle">sig · SBOM · provenance</text>
+
+<line x1="532" y1="75" x2="590" y2="110" stroke="currentColor" stroke-width="1.2" marker-end="url(#g1)"/>
+<line x1="326" y1="112" x2="590" y2="124" stroke="currentColor" stroke-width="1.2" marker-end="url(#g1)"/>
+
+<rect x="590" y="96" width="120" height="46" rx="3" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/>
+<text class="lb" x="650" y="116" text-anchor="middle">verify-gate</text>
+<text class="sm" x="650" y="131" text-anchor="middle">all 3 or nothing</text>
+
+<line x1="650" y1="142" x2="650" y2="186" stroke="var(--accent)" stroke-width="2" marker-end="url(#g1a)"/>
+<line x1="261" y1="130" x2="261" y2="200" stroke="currentColor" stroke-width="1.2"/>
+<line x1="261" y1="200" x2="584" y2="200" stroke="currentColor" stroke-width="1.2" marker-end="url(#g1)"/>
+
+<rect class="bx" x="590" y="186" width="120" height="46" rx="3"/>
+<text class="lb" x="650" y="206" text-anchor="middle">deploy-dev</text>
+<text class="sm" x="650" y="221" text-anchor="middle">kind + smoke test</text>
+
+<rect x="16" y="208" width="200" height="44" rx="3" fill="var(--surface)" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"/>
+<text class="lb" x="116" y="228" text-anchor="middle">oidc-lab</text>
+<text class="sm" x="116" y="243" text-anchor="middle">no dependencies, on purpose</text>
+</svg>
+<figcaption><b>The fan-in to <code>image</code> is the gate for everything after it.</b> Nothing is built until all four checks pass, and nothing is signed, verified or deployed until the image exists.</figcaption>
+</figure>
+
+<div class="tablewrap">
+<table>
+<thead><tr><th>Job</th><th>Line</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td><code>test</code></td><td class="src">ci.yml:25</td><td>Unit tests, reported per class.</td></tr>
+<tr><td><code>dependency-scan</code></td><td class="src">ci.yml:54</td><td>Trivy over <code>pom.xml</code>. Names the exact line a bad dependency sits on.</td></tr>
+<tr><td><code>secret-scan</code></td><td class="src">ci.yml:95</td><td>Gitleaks over <strong>full history</strong> — a secret deleted later is still leaked.</td></tr>
+<tr><td><code>workflow-scan</code></td><td class="src">ci.yml:132</td><td>zizmor audits the workflows themselves.</td></tr>
+<tr><td><code>oidc-lab</code></td><td class="src">ci.yml:169</td><td>Proves our CI identity is what a cloud provider would accept.</td></tr>
+<tr><td><code>image</code></td><td class="src">ci.yml:213</td><td>Build, scan, report, gate, then push to GHCR on main only.</td></tr>
+<tr><td><code>sign</code></td><td class="src">ci.yml:296</td><td>Signs the digest, attests the SBOM, attaches provenance. No checkout.</td></tr>
+<tr><td><code>verify-gate</code></td><td class="src">ci.yml:396</td><td>Calls the reusable verify workflow.</td></tr>
+<tr><td><code>deploy-dev</code></td><td class="src">ci.yml:411</td><td>Deploys the verified digest to a throwaway cluster, smoke-tests it.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Why <code>oidc-lab</code> floats free of the graph</h3>
+<p>It runs on pushes to main only. If it were listed in <code>image</code>'s <code>needs:</code>, then on a pull request it would be <em>skipped</em> — and a skipped dependency skips everything downstream, so the image would never be scanned on a PR at all. This is the kind of thing that is obvious only once it has bitten someone.</p>
+
+<h3>Every scanner has the same shape</h3>
+<pre><code>scan (never fails)  →  write a readable report  →  gate on the result file</code></pre>
+<p>Two reasons. The report and the gate read the <strong>same file</strong>, so they can never disagree. And the report is written <strong>before</strong> the gate, so a failing build still explains itself — steps after a failed step never run.</p>
+</section>
+
+<!-- ===================== TRUST ===================== -->
+<section role="tabpanel" id="p-trust" aria-labelledby="t-trust" hidden>
+<h2>The digest is the hub</h2>
+<p>Everything the pipeline produces attaches to one thing: the image digest. That is why a tag is refused everywhere in the chain — a tag would let the thing you verified and the thing you run drift apart.</p>
+
+<figure>
+<svg class="fig" viewBox="0 0 800 300" role="img" aria-label="Source, pom.xml and the Dockerfile produce an image digest. The digest carries a signature, an SBOM attestation and SLSA provenance. The verify workflow reads all three, then deploy-dev runs the same digest in the dev Kustomize overlay.">
+<defs><marker id="g2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="g2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+
+<text class="tag" x="16" y="22">INPUTS</text>
+<rect class="bx" x="16" y="32" width="100" height="34" rx="3"/><text class="lb" x="66" y="54" text-anchor="middle">src/</text>
+<rect class="bx" x="16" y="76" width="100" height="34" rx="3"/><text class="lb" x="66" y="98" text-anchor="middle">pom.xml</text>
+<rect class="bx" x="16" y="120" width="100" height="34" rx="3"/><text class="lb" x="66" y="142" text-anchor="middle">Dockerfile</text>
+
+<line x1="116" y1="49" x2="206" y2="84" stroke="currentColor" stroke-width="1.2" marker-end="url(#g2)"/>
+<line x1="116" y1="93" x2="206" y2="93" stroke="currentColor" stroke-width="1.2" marker-end="url(#g2)"/>
+<line x1="116" y1="137" x2="206" y2="102" stroke="currentColor" stroke-width="1.2" marker-end="url(#g2)"/>
+
+<rect x="206" y="68" width="150" height="54" rx="3" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/>
+<text class="lb" x="281" y="90" text-anchor="middle">image digest</text>
+<text class="tag" x="281" y="108" text-anchor="middle">@sha256:…</text>
+
+<line x1="356" y1="84" x2="448" y2="50" stroke="var(--accent)" stroke-width="1.4" marker-end="url(#g2a)"/>
+<line x1="356" y1="95" x2="448" y2="94" stroke="var(--accent)" stroke-width="1.4" marker-end="url(#g2a)"/>
+<line x1="356" y1="106" x2="448" y2="138" stroke="var(--accent)" stroke-width="1.4" marker-end="url(#g2a)"/>
+
+<rect class="bx" x="448" y="30" width="196" height="34" rx="3"/><text class="lb" x="460" y="52">signature</text><text class="sm" x="600" y="52">who</text>
+<rect class="bx" x="448" y="74" width="196" height="34" rx="3"/><text class="lb" x="460" y="96">SBOM attestation</text><text class="sm" x="600" y="96">what</text>
+<rect class="bx" x="448" y="118" width="196" height="34" rx="3"/><text class="lb" x="460" y="140">SLSA provenance</text><text class="sm" x="592" y="140">how</text>
+
+<line x1="546" y1="152" x2="546" y2="190" stroke="currentColor" stroke-width="1.2" marker-end="url(#g2)"/>
+<text class="sm" x="554" y="175">all three read by</text>
+
+<rect x="420" y="190" width="252" height="44" rx="3" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/>
+<text class="lb" x="546" y="210" text-anchor="middle">verify-image.yml</text>
+<text class="sm" x="546" y="225" text-anchor="middle">identity written in, not passed in</text>
+
+<line x1="420" y1="212" x2="336" y2="212" stroke="currentColor" stroke-width="1.2" marker-end="url(#g2)"/>
+<rect class="bx" x="176" y="190" width="160" height="44" rx="3"/>
+<text class="lb" x="256" y="210" text-anchor="middle">deploy-dev</text>
+<text class="sm" x="256" y="225" text-anchor="middle">pulls the same digest</text>
+
+<line x1="256" y1="234" x2="256" y2="266" stroke="currentColor" stroke-width="1.2" marker-end="url(#g2)"/>
+<rect class="bx" x="176" y="266" width="160" height="28" rx="3"/>
+<text class="lb" x="256" y="285" text-anchor="middle">k8s/overlays/dev</text>
+</svg>
+<figcaption><b>Read it as one sentence:</b> source becomes a digest; the digest gets a signature, an inventory and a build record; the gate checks all three; the deploy runs that same digest.</figcaption>
+</figure>
+
+<h2>Three claims, three questions</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Claim</th><th>Answers</th><th>Signed by</th></tr></thead>
+<tbody>
+<tr><td>Signature</td><td>Is this from our pipeline?</td><td>our workflow</td></tr>
+<tr><td>SBOM attestation</td><td>What is inside it?</td><td>our workflow</td></tr>
+<tr><td>SLSA provenance</td><td>How was it built?</td><td><strong>GitHub, not us</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>That third row matters most. The first two are <em>us</em> making claims about our own artifact. Provenance is <strong>GitHub</strong> asserting how we built it, so a customer does not have to take our word about our own build process. We could not forge it if we wanted to.</p>
+<p>Our provenance records commit <code>fb42dd0c</code>, workflow <code>ci.yml</code> on <code>refs/heads/main</code>, trigger <code>push</code>, and <code>runner_environment: github-hosted</code> — cryptographic proof it was not compiled on somebody's laptop.</p>
+
+<h2>Why "keyless" is not a contradiction</h2>
+<figure>
+<svg class="fig" viewBox="0 0 800 210" role="img" aria-label="The CI job presents an OIDC token, Fulcio issues a certificate valid for minutes, the digest is signed, and the signature is recorded in the public Rekor log. The key is destroyed when the job ends.">
+<defs><marker id="g3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect class="bx" x="16" y="46" width="132" height="54" rx="3"/><text class="lb" x="82" y="70" text-anchor="middle">CI job</text><text class="sm" x="82" y="86" text-anchor="middle">on GitHub</text>
+<line x1="148" y1="73" x2="212" y2="73" stroke="currentColor" stroke-width="1.3" marker-end="url(#g3)"/>
+<text class="sm" x="180" y="62" text-anchor="middle">OIDC</text><text class="sm" x="180" y="94" text-anchor="middle">token</text>
+<rect class="bx" x="212" y="46" width="132" height="54" rx="3"/><text class="lb" x="278" y="70" text-anchor="middle">Fulcio CA</text><text class="sm" x="278" y="86" text-anchor="middle">issues a cert</text>
+<line x1="344" y1="73" x2="408" y2="73" stroke="currentColor" stroke-width="1.3" marker-end="url(#g3)"/>
+<text class="sm" x="376" y="62" text-anchor="middle">valid for</text><text class="sm" x="376" y="94" text-anchor="middle">minutes</text>
+<rect x="408" y="46" width="132" height="54" rx="3" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/>
+<text class="lb" x="474" y="70" text-anchor="middle">sign the</text><text class="lb" x="474" y="86" text-anchor="middle">digest</text>
+<line x1="540" y1="73" x2="604" y2="73" stroke="currentColor" stroke-width="1.3" marker-end="url(#g3)"/>
+<text class="sm" x="572" y="62" text-anchor="middle">entry</text>
+<rect class="bx" x="604" y="46" width="180" height="54" rx="3"/><text class="lb" x="694" y="70" text-anchor="middle">Rekor log</text><text class="sm" x="694" y="86" text-anchor="middle">public, append-only</text>
+<rect x="408" y="134" width="132" height="42" rx="3" fill="none" stroke="var(--fail)" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text class="no" x="474" y="152" text-anchor="middle">key destroyed</text><text class="sm" x="474" y="167" text-anchor="middle">when the job ends</text>
+<line x1="474" y1="100" x2="474" y2="134" stroke="var(--fail)" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text class="sm" x="16" y="152">Nothing to steal,</text><text class="sm" x="16" y="167">rotate or lose.</text>
+<text class="sm" x="604" y="152">Entries cannot be</text><text class="sm" x="604" y="167">quietly removed.</text>
+</svg>
+<figcaption><b>A key does exist — for the seconds the job runs.</b> What makes the signature checkable years later is the certificate, which records which workflow on which branch signed, plus the public log entry proving it existed then.</figcaption>
+</figure>
+</section>
+
+<!-- ===================== GATE ===================== -->
+<section role="tabpanel" id="p-gate" aria-labelledby="t-gate" hidden>
+<h2>The gate, in order</h2>
+<figure>
+<svg class="fig" viewBox="0 0 660 400" role="img" aria-label="Four checks in order: pinned by digest, signature from our workflow, SBOM attested, provenance from our repo. A no at any point rejects the image. Four yeses deploy that exact digest.">
+<defs><marker id="g4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="g4r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--fail)"/></marker></defs>
+<text class="tag" x="20" y="22">IMAGE IN</text>
+<rect class="bx" x="20" y="32" width="256" height="44" rx="3"/>
+<text class="lb" x="34" y="54">1. Pinned by digest?</text><text class="sm" x="34" y="69">not a tag</text>
+<line x1="276" y1="54" x2="336" y2="54" stroke="var(--fail)" stroke-width="1.6" marker-end="url(#g4r)"/>
+<text class="no" x="346" y="51">reject</text><text class="sm" x="346" y="66">a tag can be moved</text>
+<line x1="148" y1="76" x2="148" y2="104" stroke="currentColor" stroke-width="1.3" marker-end="url(#g4)"/>
+<rect class="bx" x="20" y="104" width="256" height="44" rx="3"/>
+<text class="lb" x="34" y="126">2. Signature from us?</text><text class="sm" x="34" y="141">our workflow, our branch</text>
+<line x1="276" y1="126" x2="336" y2="126" stroke="var(--fail)" stroke-width="1.6" marker-end="url(#g4r)"/>
+<text class="no" x="346" y="123">reject</text><text class="sm" x="346" y="138">unsigned, or someone else signed</text>
+<line x1="148" y1="148" x2="148" y2="176" stroke="currentColor" stroke-width="1.3" marker-end="url(#g4)"/>
+<rect class="bx" x="20" y="176" width="256" height="44" rx="3"/>
+<text class="lb" x="34" y="198">3. SBOM attested?</text><text class="sm" x="34" y="213">contents list, signed</text>
+<line x1="276" y1="198" x2="336" y2="198" stroke="var(--fail)" stroke-width="1.6" marker-end="url(#g4r)"/>
+<text class="no" x="346" y="195">reject</text><text class="sm" x="346" y="210">no verifiable inventory</text>
+<line x1="148" y1="220" x2="148" y2="248" stroke="currentColor" stroke-width="1.3" marker-end="url(#g4)"/>
+<rect class="bx" x="20" y="248" width="256" height="44" rx="3"/>
+<text class="lb" x="34" y="270">4. Provenance?</text><text class="sm" x="34" y="285">signed by GitHub, not us</text>
+<line x1="276" y1="270" x2="336" y2="270" stroke="var(--fail)" stroke-width="1.6" marker-end="url(#g4r)"/>
+<text class="no" x="346" y="267">reject</text><text class="sm" x="346" y="282">no proof of how it was built</text>
+<line x1="148" y1="292" x2="148" y2="322" stroke="var(--accent)" stroke-width="2" marker-end="url(#g4)"/>
+<rect x="20" y="322" width="256" height="40" rx="3" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/>
+<text class="lb" x="148" y="347" text-anchor="middle">deploy this exact digest</text>
+</svg>
+<figcaption><b>Default deny, cheapest check first.</b> The tag check costs four seconds and runs before cosign is even installed. Checks after a failure are <em>skipped</em>, not evaluated, so no later check can rescue a bad image.</figcaption>
+</figure>
+
+<p>The identity the gate trusts is <strong>written into <code>verify-image.yml</code>, not passed in as an input</strong>. A gate that accepts the identity it is supposed to check is not a gate — anyone could hand it their own.</p>
+
+<h2>Proof it actually refuses things</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>What was tried</th><th>Result</th><th>Exit</th></tr></thead>
+<tbody>
+<tr><td>Right image, <strong>wrong identity</strong></td><td><span class="todo">blocked</span> — <code>no matching CertificateIdentity found</code></td><td><code>1</code></td></tr>
+<tr><td><strong>Unsigned</strong> image (nginx, by digest)</td><td><span class="todo">blocked</span> — <code>no signatures found</code>, later checks skipped</td><td><code>10</code></td></tr>
+<tr><td>Our own image, by <strong>tag</strong></td><td><span class="todo">blocked</span> in 4 seconds, before cosign installed</td><td><code>1</code></td></tr>
+<tr><td>Our image, signed and attested</td><td><span class="done">verified</span> — 69 components in the SBOM</td><td><code>0</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Those are the three things an attacker can try: push something unsigned, sign it as themselves, or move a tag to different bytes. Each is caught by a different check. The distinct exit codes matter — "signed by the wrong identity" is a possible attack, while "not signed at all" is usually a misconfiguration.</p>
+</section>
+
+<!-- ===================== FILES ===================== -->
+<section role="tabpanel" id="p-files" aria-labelledby="t-files" hidden>
+<h2>Which job runs which script</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Job</th><th>Script</th><th>What it produces</th></tr></thead>
+<tbody>
+<tr><td><code>dependency-scan</code></td><td><code>scripts/dep-report.sh</code></td><td>Findings with the exact <code>pom.xml</code> line</td></tr>
+<tr><td><code>workflow-scan</code></td><td><code>scripts/zizmor-report.sh</code></td><td>Workflow audit, plus SARIF as an artifact</td></tr>
+<tr><td><code>image</code></td><td><code>scripts/build-report.sh</code></td><td>Image facts, OS-vs-app split, SBOM breakdown</td></tr>
+<tr><td><code>oidc-lab</code></td><td><code>scripts/verify_oidc.py</code></td><td>Validates a token the way a cloud provider would</td></tr>
+<tr><td>— manual —</td><td><code>scripts/create-ruleset.sh</code></td><td>Branch protection as code</td></tr>
+<tr><td>— manual —</td><td><code>scripts/sbom-find.sh</code></td><td>Looks one library up across several SBOMs</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Pinned third-party actions</h2>
+<p>Every action is pinned to a commit SHA, never a tag. Not theoretical: in March 2026 attackers force-pushed tags on <code>trivy-action</code>, and workflows referencing it by tag ran code that stole runner secrets. Teams pinned to a SHA were unaffected.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Action</th><th>Used by</th></tr></thead>
+<tbody>
+<tr><td><code>actions/checkout</code></td><td>test, dependency-scan, secret-scan, workflow-scan, oidc-lab, image, deploy-dev</td></tr>
+<tr><td><code>actions/setup-java</code></td><td>test, dependency-scan</td></tr>
+<tr><td><code>actions/setup-python</code></td><td>workflow-scan, oidc-lab</td></tr>
+<tr><td><code>actions/upload-artifact</code></td><td>workflow-scan, image</td></tr>
+<tr><td><code>aquasecurity/trivy-action</code></td><td>dependency-scan, image, sign</td></tr>
+<tr><td><code>gitleaks/gitleaks-action</code></td><td>secret-scan</td></tr>
+<tr><td><code>sigstore/cosign-installer</code></td><td>sign, verify</td></tr>
+<tr><td><code>actions/attest</code></td><td>sign</td></tr>
+<tr><td><code>helm/kind-action</code></td><td>deploy-dev</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>TRIVY_VERSION</code> and <code>cosign-release</code> are <strong>release tags, not commit SHAs</strong> — they name a downloadable binary, so a SHA would not resolve. The installers verify the download against the release checksums instead. Both follow the same 7-day cooldown as <code>dependabot.yml</code>, applied by hand because Dependabot does not see them.</p>
+
+<h2>Where the evidence lives</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Looking for</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Reports for a run</td><td>the <strong>Summary</strong> panel on the run page, not the logs</td></tr>
+<tr><td>SBOM and raw scan JSON</td><td>run <strong>Artifacts</strong> → <code>sbom-&lt;sha&gt;</code></td></tr>
+<tr><td>Workflow audit</td><td>run <strong>Artifacts</strong> → <code>zizmor-&lt;sha&gt;</code></td></tr>
+<tr><td>Signing checks rejecting things</td><td><code>docs/signing-notes.md</code></td></tr>
+<tr><td>The gate refusing images</td><td><code>docs/provenance-notes.md</code></td></tr>
+<tr><td>Container hardening, before/after</td><td><code>docs/scan-before.txt</code> vs <code>scan-after.txt</code></td></tr>
+<tr><td>Security-practice score</td><td><code>docs/scorecard-before.txt</code> vs <code>scorecard-after.txt</code></td></tr>
+<tr><td>When a pod misbehaves</td><td><code>docs/kubectl-cheatsheet.md</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<!-- ===================== STATUS ===================== -->
+<section role="tabpanel" id="p-status" aria-labelledby="t-status" hidden>
+<h2>Where it stands</h2>
+<p>Update this table in the same commit as the change.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Control</th><th>State</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Non-root distroless image, digest-pinned</td><td class="done">done</td><td><code>Dockerfile</code></td></tr>
+<tr><td>Dependency, secret and workflow scanning</td><td class="done">done</td><td><code>ci.yml</code></td></tr>
+<tr><td>Reports on every job</td><td class="done">done</td><td><code>scripts/*-report.sh</code></td></tr>
+<tr><td>Keyless signature</td><td class="done">done</td><td><code>sign</code></td></tr>
+<tr><td>SBOM attestation</td><td class="done">done</td><td><code>sign</code></td></tr>
+<tr><td>SLSA provenance (Build L2)</td><td class="done">done</td><td><code>sign</code></td></tr>
+<tr><td>Verify gate blocking deploys</td><td class="done">done</td><td><code>verify-image.yml</code></td></tr>
+<tr><td>Branch protection</td><td class="done">done</td><td><code>scripts/create-ruleset.sh</code></td></tr>
+<tr><td><strong>Admission control in a cluster</strong></td><td class="todo">not done</td><td>needs Kyverno / Ratify</td></tr>
+<tr><td><strong><code>securityContext</code> on the Deployment</strong></td><td class="todo">not done</td><td><code>k8s/base/deployment.yaml</code></td></tr>
+<tr><td><strong>SAST (CodeQL)</strong></td><td class="todo">not done</td><td>—</td></tr>
+<tr><td><strong>SLSA Build L3</strong></td><td class="todo">not done</td><td>needs a reusable build workflow</td></tr>
+<tr><td><strong>NetworkPolicy</strong></td><td class="todo">not done</td><td>—</td></tr>
+<tr><td><strong>Encrypted Secrets at rest</strong></td><td class="todo">not done</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>The honest limit</h3>
+<p>The gate enforces verification <strong>in CI</strong>. It does not stop someone applying an unsigned image straight to a cluster — that is what admission control is for, and it is the most useful thing left to add. Saying so is not a weakness in the write-up; a signature with nothing checking it is a lock on a door nobody tries.</p>
+
+<h2>Keeping this map honest</h2>
+<p>The code graph is indexed per commit, so it can go stale. To check this page against the current code:</p>
+<pre><code>graph_stats                 node and edge counts, and the commit indexed
+graphify_rank_files         which files answer a question
+graphify_node &lt;job&gt;         a job's dependencies and the actions it uses
+graphify_file_neighbors     every job defined in a workflow file</code></pre>
+<p>If <code>graph_stats</code> reports a commit older than <code>git rev-parse HEAD</code>, read the current file rather than trusting the graph.</p>
+</section>
+
+<footer>
+<p>Graph verified against the indexed code graph at commit <code>4776366</code>: 78 nodes, 96 edges, 17 communities. Job dependencies and <code>uses:</code> edges are read from that graph, not from memory. A Markdown version with Mermaid diagrams lives beside this file as <code>architecture-graph.md</code>.</p>
+</footer>
+
+</div>
+<script>
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  function show(id){
+    tabs.forEach(function(t){
+      var sel = t.id === id;
+      t.setAttribute('aria-selected', sel ? 'true' : 'false');
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !sel;
+    });
+    try { history.replaceState(null, '', '#' + id.replace('t-','')); } catch(e){}
+    window.scrollTo({top:0});
+  }
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){ show(t.id); });
+    t.addEventListener('keydown', function(e){
+      var i = tabs.indexOf(t), n = null;
+      if (e.key === 'ArrowRight') n = tabs[(i+1) % tabs.length];
+      if (e.key === 'ArrowLeft')  n = tabs[(i-1+tabs.length) % tabs.length];
+      if (n){ e.preventDefault(); n.focus(); show(n.id); }
+    });
+  });
+  var h = (location.hash || '').replace('#','');
+  if (h && document.getElementById('t-'+h)) show('t-'+h);
+})();
+</script>
+</body>
+</html>
