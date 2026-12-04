@@ -20,7 +20,7 @@ the kind of baseline a platform team gives every new service.
 | Artifact really came from us | Keyless cosign signature over the **digest**, logged in public Rekor | `cosign verify` — [`docs/signing-notes.md`](docs/signing-notes.md) |
 | Inventory is verifiable, not emailed | SBOM **attested** and bound to the digest | `cosign verify-attestation --type cyclonedx` |
 | How it was built, signed by GitHub | SLSA build provenance: repo, commit, workflow, trigger, runner | `gh attestation verify` — [`docs/provenance-notes.md`](docs/provenance-notes.md) |
-| Nothing unverified deploys | Reusable gate checks all three; `deploy-dev` needs it to pass | [`verify-image.yml`](.github/workflows/verify-image.yml) |
+| Nothing unverified deploys | Reusable gate checks all three; `deploy-dev` needs it to pass | Two runs where it refused an image: [unsigned](https://github.com/sharsha2/golden-path-java/actions/runs/47250896924), [by tag](https://github.com/sharsha2/golden-path-java/actions/runs/47250979582) |
 | Supply chain hygiene | Dependabot with a 7-day cooldown, SHA-pinned actions, hash-pinned pip installs, OpenSSF Scorecard **5.3 → 6.5** | `.github/dependabot.yml`, `docs/scorecard-before.txt` vs `docs/scorecard-after.txt` |
 
 ## Run it
@@ -434,9 +434,24 @@ gh attestation verify "oci://$REF" --repo sharsha2/golden-path-java \
 `gh attestation verify` prints nothing when stdout is not a terminal — **check
 the exit code, not the output**, or you will write a check that can never fail.
 
-Proof the checks actually reject things is in
-[`docs/signing-notes.md`](docs/signing-notes.md): wrong identity fails with exit
-`1`, an unsigned image with exit `10`.
+### Proof these checks actually reject things
+
+A gate that has only ever passed is not a gate, so all three failure modes were
+run on purpose and the output recorded.
+
+| What was tried | Result | Written up in |
+|---|---|---|
+| Right image, **wrong identity** (a branch we don't trust) | fails, exit `1` — `no matching CertificateIdentity found` | [`docs/signing-notes.md`](docs/signing-notes.md) |
+| An **unsigned** image (`nginx`, by digest) | fails, exit `10` — `no signatures found`, later checks skipped | [`docs/provenance-notes.md`](docs/provenance-notes.md) |
+| Our own image, but by **tag** instead of digest | fails in 4 s at the first step, before cosign is even installed | [`docs/provenance-notes.md`](docs/provenance-notes.md) |
+
+Those are the three things an attacker can try — push something unsigned, sign
+it as themselves, or move a tag to different bytes — and each is refused by a
+different check. The last two were run against the live
+[`verify-image`](.github/workflows/verify-image.yml) workflow:
+[47250896924](https://github.com/sharsha2/golden-path-java/actions/runs/47250896924)
+and
+[47250979582](https://github.com/sharsha2/golden-path-java/actions/runs/47250979582).
 
 ### Tool versions, in one place
 
@@ -549,7 +564,7 @@ taking it on faith.
 | see what this proves, quickly | [What it proves](#what-it-proves) below |
 | understand how it was built up | [How this was built, one layer at a time](#how-this-was-built-one-layer-at-a-time) |
 | verify an image yourself | [The four claims](#the-four-claims-and-the-gate-that-enforces-them) |
-| see proof the checks reject things | [`docs/signing-notes.md`](docs/signing-notes.md) |
+| see proof the checks reject things | [`docs/signing-notes.md`](docs/signing-notes.md) and [`docs/provenance-notes.md`](docs/provenance-notes.md) |
 | see how the image was built | [`docs/provenance-notes.md`](docs/provenance-notes.md) |
 | look up a command | [Command reference](#command-reference--every-command-used-and-what-it-means) |
 | reproduce it step by step | [Appendix: the long version](#appendix-the-long-version) |

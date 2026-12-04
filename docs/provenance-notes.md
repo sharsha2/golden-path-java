@@ -112,3 +112,78 @@ Recorded as a known gap, not a claim.
 The last row is the commercially interesting one. The SBOM is *us* asserting
 what is inside. Provenance is **GitHub** asserting how we built it — so a client
 does not have to take our word about our own build process.
+
+---
+
+# Proving the gate blocks
+
+A gate that has only ever passed is not a gate. Both runs below were dispatched
+by hand against the live `verify-image` workflow, and both failed on purpose.
+
+## Test 1 — an image our pipeline did not build
+
+```bash
+NGINX="docker.io/library/nginx@$(crane digest nginx:latest)"
+gh workflow run verify-image.yml -f image="$NGINX"
+```
+
+Target: `docker.io/library/nginx@sha256:6a3df739b6312289e87d70947d900669c1b3087474ece5814b9c01bbf2e6dde3`
+Run: [47250896924](https://github.com/sharsha2/golden-path-java/actions/runs/47250896924)
+
+**Result: failure, exit code 10**
+
+```
+success  Refuse anything that is not pinned by digest   <- a digest was given, so this passed
+success  cosign-installer
+success  Log in to GHCR
+failure  1/3 Signature from our pipeline                <- Error: no signatures found
+skipped  2/3 SBOM attestation from our pipeline
+skipped  3/3 SLSA provenance from our repo and workflow
+skipped  Summary
+```
+
+Two things worth noticing. The first check to need a *cryptographic* answer is
+the one that failed, and everything after it was **skipped** rather than
+evaluated — so there is no path where a later check accidentally rescues an
+unsigned image.
+
+And note what nginx is: a perfectly legitimate, widely trusted image.
+"Rejected" here means *"not built by us"*, not *"malicious"*. A gate that
+accepted it because it looks reputable would be worthless.
+
+## Test 2 — a tag instead of a digest
+
+```bash
+gh workflow run verify-image.yml -f image="ghcr.io/sharsha2/golden-path:latest"
+```
+
+Run: [47250979582](https://github.com/sharsha2/golden-path-java/actions/runs/47250979582)
+
+**Result: failure, exit code 1, in 4 seconds**
+
+```
+Error: Image must be referenced by digest (name@sha256:...), not by tag
+```
+
+This one is interesting because of *where* it failed: the very first step, before
+cosign was even installed. That is deliberate. A tag is a mutable pointer, so
+verifying a tag and then deploying it leaves a window where the tag is moved in
+between — you would verify one image and run another. Refusing tags at the front
+door closes that window instead of trying to manage it.
+
+Note this is our *own* repository and a real image. Being ours is not enough;
+it has to be named in a way that cannot change underneath us.
+
+## What the two failures prove together
+
+An attacker who gets push access to the registry has two options, and both lose:
+
+| Attempt | Blocked by | Exit |
+|---|---|---|
+| Push an unsigned image | `1/3 Signature` — no signature from our identity | 10 |
+| Push and sign with *their* identity | `1/3 Signature` — identity mismatch (see [`signing-notes.md`](signing-notes.md)) | 1 |
+| Move a tag to a different image | step 1 — tags refused outright | 1 |
+
+So the gate does not ask "is this image good?" — it asks "did *our* pipeline
+produce *these exact bytes*?" Everything else is refused by default, which is
+the only safe direction for a default to point.
