@@ -17,7 +17,7 @@ RUN mvn -B -q package -DskipTests
 # Pinned by digest, not by tag, so nobody can swap the base image under us.
 # Debian 13 rather than 12: the 12 base was behind on patches, and with no
 # package manager you cannot fix that yourself - you change base image.
-FROM gcr.io/distroless/java21-debian13:nonroot@sha256:128bd878463537eef7771b50fecf68faace9089f654a2d233f1c4f344e6817d9
+FROM gcr.io/distroless/java21-debian13:nonroot@sha256:249e69f52732caa6fe4d316fbad209a624ca9652f9c3f61a0dfc91105bdee0e3
 WORKDIR /app
 COPY --from=build /src/target/*.jar /app/app.jar
 # A number, not a name. Kubernetes checks runAsNonRoot by UID and cannot
